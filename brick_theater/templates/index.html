@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block nav_home %}on{% endblock %}
+{% block content %}
+<main class="wrap">
+  <section class="hero">
+    <h1>Welcome to <em>Brick Theater!</em></h1>
+    <p>Brand-new brick-built cartoons. Pick an episode, press play, and film your funniest reaction.</p>
+  </section>
+  <section class="grid">
+    {% for e in episodes %}
+    <a class="card" href="/watch/{{ e.slug }}" style="--c: {{ e.color }}">
+      <div class="thumb" style="background-image:url('{{ url_for('static', filename='thumbs/' ~ e.slug ~ '.jpg') }}')">
+        <span class="badge">Episode {{ e.number }}</span>
+        <span class="play" aria-hidden="true">▶</span>
+        <span class="len">{{ e.length }}</span>
+      </div>
+      <div class="meta">
+        <h2>{{ e.emoji }} {{ e.title }}</h2>
+        <p>{{ e.blurb }}</p>
+      </div>
+    </a>
+    {% endfor %}
+    <div class="card soon">
+      <div class="thumb soon-thumb"><span>🧱</span></div>
+      <div class="meta"><h2>More episodes coming soon</h2><p>Ask for a new adventure and it gets built brick by brick.</p></div>
+    </div>
+  </section>
+</main>
+{% endblock %}
