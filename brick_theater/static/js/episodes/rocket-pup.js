@@ -84,10 +84,11 @@ export function build(stage, tl) {
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, l = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), lightMat); l.position.set(Math.cos(a) * 4.2, 1.45, Math.sin(a) * 4.2); saucer.add(l); }
     for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.4; const lg = B.mesh(B.cyl(0.25, 0.25, 1.6, 8), C.dark); lg.position.set(Math.cos(a) * 3, 0.8, Math.sin(a) * 3); saucer.add(lg); }
     const ped = B.mesh(B.rbox(1.8, 0.9, 1.8, 0.2), C.dark); ped.position.set(0, 3.7, 3.0); saucer.add(ped); }
+  D.subject(saucer, 'ship', 'saucer');
   const landing = moonSet(9, (g) => { const flag = new THREE.Group(); flag.add(B.mesh(B.cyl(0.12, 0.12, 7, 8), C.white)).position.y = 3.5; flag.add(B.at(B.mesh(B.rbox(3.2, 2, 0.15, 0.05), C.red), 1.7, 6, 0)); add(flag, -9, 0, -10, g); add(saucer, 21, 0.2, -9, g); saucer.rotation.z = 0.14; });
-  const caveSet = moonSet(31, (g) => { add(P.cave(9), 0, 0, -16, g); const cr = add(P.crystals(9, 5), 0, 0, -9, g); cr.scale.setScalar(1.4); const cr2 = add(P.crystals(6, 9), -14, 0, -6, g); cr2.scale.setScalar(1.1); add(P.rockPile(6, 3), 18, 0, -6, g); });
-  const cheeseSet = moonSet(44, (g) => { add(P.cheeseMoon(2.6), 6, 0, -14, g); for (const [x, z, s] of [[-16, -4, 0.8], [26, 4, 1.0]]) add(P.cheeseMoon(s), x, 0, z, g); });
-  const pondSet = moonSet(57, (g) => { const pd = add(P.starPond(8), 0, 0, -4, g); tl.fn(0, 5000, (u, lt) => pd.userData.pose(lt)); add(P.rockPile(5, 8), -16, 0, -10, g); add(P.rockPile(4, 5), 18, 0, -12, g); });
+  const caveSet = moonSet(31, (g) => { add(P.cave(9), 0, 0, -16, g); const cr = add(P.crystals(9, 5), 0, 0, -9, g); cr.scale.setScalar(1.4); D.subject(cr, 'crystal', 'crystals'); const cr2 = add(P.crystals(6, 9), -14, 0, -6, g); cr2.scale.setScalar(1.1); add(P.rockPile(6, 3), 18, 0, -6, g); });
+  const cheeseSet = moonSet(44, (g) => { D.subject(add(P.cheeseMoon(2.6), 6, 0, -36, g), 'cheese', 'hill'); for (const [x, z, s] of [[-16, -4, 0.8], [26, 4, 1.0]]) add(P.cheeseMoon(s), x, 0, z, g); });
+  const pondSet = moonSet(57, (g) => { const pd = add(P.starPond(8), 0, 0, -4, g); D.subject(pd, 'pond'); tl.fn(0, 5000, (u, lt) => pd.userData.pose(lt)); add(P.rockPile(5, 8), -16, 0, -10, g); add(P.rockPile(4, 5), 18, 0, -12, g); });
   const mice = [0, 1, 2, 3].map((i) => { const m = P.mouse(); m.scale.setScalar(1.4); add(m, 0, 0, 0, cheeseSet); m.visible = false; D.seen.add(m); return m; });
   // ---- bedroom (the end)
   const bedroom = grp();
@@ -104,6 +105,8 @@ export function build(stage, tl) {
   [[zoe, 'Zoe'], [comet, 'Comet'], [blip, 'Blip']].forEach(([a, n]) => { scene.add(a); a.position.y = 0.2; tl.cast(a, n); a.visible = false; D.seen.add(a); });
   // zoe's helmet starts off in the workshop: helmet bubble is part of the minifig, so keep it (she is an astronaut-in-training!)
   const star = starBrick(); star.scale.setScalar(1.3); scene.add(star); star.visible = false; D.seen.add(star);
+  D.subject(star, 'star brick', 'brick'); D.subject(rocket, 'rocket', 'Star Chaser'); D.subject(model, 'model'); D.subject(sat, 'satellite'); D.subject(jel, 'jellyfish');
+  D.subject(mice, 'mouse', 'mice');
   const sc = (...ls) => ls.forEach(([a, t, o]) => D.say(a, t, o));
   const conf = (x, y, z, seed) => { const c = B.confetti({ origin: new THREE.Vector3(x, y, z), spread: 8, up: 14, life: 4, seed }); scene.add(c); c.visible = false; return c; };
   const bark = (dt = 0) => D.sfx('bark', dt);
@@ -223,7 +226,7 @@ export function build(stage, tl) {
 
   // =====================================================  CH 6 — SPACE TRAFFIC
   D.chapter('Chapter 5', 'Space Traffic', 2.8);
-  D.close(wSitZ); D.close(wSitC); D.music('chase'); D.place(space); D.show(rocket); rocket.visible = true;
+  D.close(wSitZ); D.close(wSitC); D.hide(zoe); D.hide(comet); D.music('chase'); D.place(space); D.show(rocket); rocket.visible = true;
   D.tl.turn(rocket, { z: -1.25 }, D.t, 0.01); D.tl.move(rocket, { x: -60, y: 28, z: -30 }, D.t, 0.01);
   D.tl.move(rocket, { x: 60, y: 30, z: -30 }, D.t + 0.1, 8, 'linear'); D.tl.hide(moonBall, 0.01);
   D.show(moonBall); moonBall.position.set(70, 22, -90);
@@ -299,8 +302,8 @@ export function build(stage, tl) {
 
   // =====================================================  CH 8 — MEET BLIP
   D.chapter('Chapter 7', 'A Friend on the Moon', 2.8);
-  D.music('sad'); D.enter(blip, 17, -5.2, 0.5, 0.2); const wBSit = D.open(blip, 'sit'), wBSad = D.open(blip, 'sad');
-  D.put(zoe, 12, -1, 0.85); D.put(comet, 14, -1.5, 0.6);
+  D.music('sad'); D.enter(blip, 17.6, -5.8, 0.5, 0.2); const wBSit = D.open(blip, 'sit'), wBSad = D.open(blip, 'sad');
+  D.put(zoe, 10.2, 0.4, 0.95); D.put(comet, 12.6, 2.0, 0.8);
   D.cut([15.5, 5.6, 9], [16.5, 4.0, -4.5], 34);
   D.sfx('alien'); D.act(blip, 'wow', 1.4);
   sc([blip, 'Oh! Hello. You scared me.', { anim: 'wow' }], [zoe, "I'm sorry! I'm Zoe. This is Comet."], [comet, 'Woof!', { anim: 'excited' }]);
@@ -316,7 +319,7 @@ export function build(stage, tl) {
 
   // =====================================================  CH 9 — CRYSTAL CAVE
   D.chapter('Chapter 8', 'The Crystal Cave', 2.8);
-  D.music('spooky'); D.place(caveSet); D.hide(blip); D.mood({ sunInt: 1.5, hemi: 0.5 });
+  D.music('spooky'); D.place(caveSet); D.hide(blip); D.hide(rocket); D.mood({ sunInt: 1.5, hemi: 0.5 });
   D.enter(zoe, -4, 12, 0, 0.2); D.enter(comet, 0, 13, 0, 0.2);
   D.wide([-6, 11, 38], [0, 5, -8], { fov: 36, drift: 6, to: [-2, 9, 30] });
   D.go(zoe, -2, 4, 3.0); D.go(comet, 1, 5, 3.0, { run: true });
@@ -343,7 +346,7 @@ export function build(stage, tl) {
 
   // =====================================================  CH 10 — CHEESE HILL
   D.chapter('Chapter 9', 'The Cheese Hill', 2.8);
-  D.music('playful'); D.place(cheeseSet); D.mood({ sunInt: 2.4, hemi: 0.6 });
+  D.music('playful'); D.place(cheeseSet); D.hide(rocket); D.mood({ sunInt: 2.4, hemi: 0.6 });
   D.enter(zoe, -10, 14, 0, 0.2); D.enter(comet, -5, 15, 0, 0.2);
   D.wide([-14, 12, 38], [4, 6, -10], { fov: 38, drift: 6, to: [-8, 10, 32] });
   D.go(zoe, 0, 7, 3.0); D.go(comet, 5, 8, 3.0, { run: true });
@@ -353,7 +356,8 @@ export function build(stage, tl) {
   D.sfx('tada'); sc([zoe, "I can't believe it. All those stories were true!"]);
   D.sfx('pop'); sc([comet, 'Nom nom nom woof.', { face: 'laugh' }], [zoe, "Comet! We're looking for a star brick, not lunch."], [comet, '...One tiny nibble?'], [zoe, 'Okay. One tiny nibble.', { face: 'wink' }]);
   D.sfx('pop'); D.shout('...nibble... nibble...', 2.2, 'Comet');
-  mice.forEach((m, i) => { D.show(m); D.put(m, 14 + i * 2.4, -8 - (i % 2) * 2.6, -1.57 + (i % 2) * 0.4, 0.1); });
+  D.put(zoe, 8, -0.5, 1.8); D.put(comet, 10.8, 1.4, 1.8);
+  mice.forEach((m, i) => { const [mx, mz] = [[15.2, -2.2], [18, -4.2], [15.6, -6.4], [19, -7.6]][i]; D.show(m); D.put(m, mx, mz, -1.57 + (i % 2) * 0.4, 0.1); });
   D.cut([8, 7, 20], [14, 3, -6], 36); D.sfx('squeak'); D.sfx('squeak', 0.4);
   D.shout('Squeak! Squeak!', 1.6, 'Mouse');
   sc([zoe, 'Oh! You have company, Comet. They have little ears.', { anim: 'wow' }]);
@@ -401,11 +405,11 @@ export function build(stage, tl) {
 
   // =====================================================  CH 12 — FIXED!
   D.chapter('Chapter 11', 'Home Again', 2.8);
-  D.music('triumph'); D.place(landing); D.mood(NIGHT); D.hide(comet); D.hide(zoe);
+  D.music('triumph'); D.place(landing); D.show(rocket); D.mood(NIGHT); D.hide(comet); D.hide(zoe);
   D.enter(blip, 17.6, -5.0, 0.5, 0.2); const wB2 = [D.open(blip, 'sad'), D.open(blip, 'sit')];
   D.enter(zoe, 6, 8, 3.5, 0.2); D.enter(comet, 2, 9, 3.4, 0.2);
   D.wide([2, 10, 34], [14, 4, -6], { fov: 36 });
-  D.go(zoe, 14, -1, 2.6, { run: true }); D.go(comet, 12, 0, 2.2, { run: true });
+  D.go(zoe, 12.6, 0.6, 2.6, { run: true }); D.go(comet, 10.4, 2.4, 2.2, { run: true });
   D.shout('Blip! BLIP!', 1.8, 'Zoe');
   D.act(blip, 'wow', 1.8); D.sfx('alien');
   sc([blip, 'Zoe? Comet? You came back!', { anim: 'wow' }]);

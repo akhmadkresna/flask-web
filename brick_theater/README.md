@@ -112,6 +112,13 @@ Dev extras: `BRICK_DEV=1 python app.py` adds a hidden `/watch/_lab` page showing
 `node tools/e2e.mjs` runs the whole watch → record → save → delete flow with a fake webcam;
 `node tools/pacing.mjs` checks every episode is ≥ 10 minutes, captions are readable (≤ 14 chars/s,
 never overlapping) and there is no silent gap over 4.5 s (exits non-zero if not).
+`node tools/qa.mjs [slug …]` checks the camera work caption by caption: is the speaker in frame, big enough and
+not hidden behind scenery; are they facing their listener (and not turned away from the camera); is anything the
+line talks about (a person, or a prop registered with `D.subject(obj, 'word', …)`) in shot; are two people standing
+inside each other. It reports the raw script and the result after `static/js/polish.js`, which runs automatically
+at the end of every episode script (`D.end()`) and repairs what it can with extra camera cuts and turns
+(set `globalThis.__NOPOLISH = true` to see the unrepaired script). Exits non-zero if anything is left, so run it
+after editing an episode.
 
 ## Notes
 

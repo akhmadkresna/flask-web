@@ -84,6 +84,7 @@ export function build(stage, tl) {
   const pzSpin = () => { pz.userData.spin.rotation.z = -(pz.position.x - pz.userData.x0) / R; };
   tl.fn(0, 5000, pzSpin);
   const conf = (x, y, z, seed) => { const c = B.confetti({ origin: new THREE.Vector3(x, y, z), spread: 11, up: 17, life: 5, seed }); scene.add(c); c.visible = false; return c; };
+  D.subject(pz, 'pizza'); D.subject(wheelCheese, 'wheel'); D.subject(oven, 'oven'); D.subject(bowl, 'dough', 'bowl'); D.subject(ramp, 'ramp'); D.subject(fount, 'fountain');
   const sets = { street, market, kitchen };
   const mood = (m, dur = 0) => D.mood({ ...m, dur });
 
@@ -130,7 +131,7 @@ export function build(stage, tl) {
   D.hide(pete); D.hide(olive); D.hide(max);
   D.enter(pete, -22, 14, 0, 0); D.enter(olive, -26, 15, 0, 0); D.enter(max, -18, 15.5, 0, 0);
   D.wide([-34, 12, 40], [0, 4, 0], { fov: 36, drift: 6, to: [-26, 10, 34] });
-  D.go(pete, -4, 8, 4.5); D.go(olive, -9, 9.5, 4.8, { run: false }); D.go(max, -2, 10, 3.8, { run: true });
+  D.go(pete, -3.5, 7.2, 4.5); D.go(olive, -10.5, 10.5, 4.8, { run: false }); D.go(max, -0.5, 11.5, 3.8, { run: true });
   D.narrate("Gigi's garden is the best place in town for tomatoes.", { gap: 0.2 });
   D.say(gigi, 'Hello, hello! Is that Pete I see?');
   D.frame([pete, gigi], { dist: 20 }); D.chat(pete, gigi);
@@ -138,7 +139,7 @@ export function build(stage, tl) {
   D.say(gigi, 'For what, dear?', { anim: 'talk' });
   D.say(pete, "For the biggest pizza in the world!", { face: 'laugh' });
   D.say(gigi, "Ooh! Then you'll need a LOT. Follow me.", { face: 'wink' });
-  D.go(gigi, 14, 5, 3, {}); D.go(pete, 10.5, 6.5, 3.2); D.go(olive, 9, 8, 3.2); D.go(max, 12, 8.5, 3.2); D.wait(3.2);
+  D.go(gigi, 16, 4.5, 3, {}); D.go(pete, 9.5, 6, 3.2); D.go(olive, 5.5, 9.2, 3.2); D.go(max, 13.5, 9.5, 3.2); D.wait(3.2);
   D.cut([24, 9, 22], [16, 3.5, 0], 36);
   D.say(gigi, "Pick the red ones. Not the green ones!");
   D.say(max, "Why not the green ones?", { anim: 'wow' });
@@ -151,7 +152,7 @@ export function build(stage, tl) {
   // picking montage: hide tomatoes one by one (they "fly" to the basket)
   const toms = []; garden.userData.plants.forEach((p) => p.children.forEach((c) => c.userData.tomato && toms.push(c)));
   const T0 = D.t; toms.forEach((tm, i) => { const tt = T0 + (i / toms.length) * 12; tl.hide(tm, tt); if (i % 4 === 0) tl.sfx('pop', tt); });
-  D.go(pete, 14, 3, 3); D.act(pete, 'wave', 4); D.go(olive, 18, 6, 3, {}); D.go(max, 21, 5, 3, { run: true });
+  D.go(pete, 9.5, 3.5, 3); D.act(pete, 'wave', 4); D.go(olive, 20.5, 8.8, 3, {}); D.go(max, 23.5, 6, 3, { run: true });
   D.cam([30, 10, 20], [18, 3.5, 2], 12, 'inOut');
   D.say(max, "Thirty-one... thirty-two... thirty-three...", { anim: 'cheer' });
   D.say(olive, "Max, you're eating them, aren't you?");
@@ -163,7 +164,7 @@ export function build(stage, tl) {
   D.sfx('boing'); D.say(pete, "Hey! Who's stealing my... Biscuit?!", { face: 'wow' });
   D.enter(biscuit, 26, 8, 3.8); D.go(biscuit, 12, 4, 1.6, { run: true }); D.sfx('bark');
   D.say(olive, "Stop right there, furry thief!", { anim: 'point' });
-  D.go(olive, 12, 5, 1.6, { run: true }); D.go(biscuit, 3, 10, 1.4, { run: true }); D.sfx('bark', 0.6);
+  D.go(olive, 11.5, 8, 1.6, { run: true }); D.go(biscuit, 7.5, 12.5, 1.4, { run: true }); D.sfx('bark', 0.6);
   D.wait(1.6);
   D.say(gigi, "Oh, Biscuit just wants a snack. Here, boy!");
   D.cut([4, 7, 26], [6, 3.5, 6], 34);
@@ -202,8 +203,8 @@ export function build(stage, tl) {
   D.say(carl, "Here it comes! Careful! It likes to ROLL!", { face: 'wow' });
   D.tl.move(wheelCheese, { x: -8 }, D.t, 0.01); wheelCheese.position.set(-8, 0, 2);
   // wheel rolls away comically, kids catch it
-  D.wait(0.1); D.sfx('whoosh'); D.tl.move(wheelCheese, { x: 8 }, D.t, 3.0, 'in'); D.tl.turn(wheelCheese, { z: -8 }, D.t, 3.0, 'in');
-  D.go(max, 7, 6, 2.6, { run: true }); D.go(olive, 5, 7.5, 2.8, { run: true });
+  D.wait(0.1); D.sfx('whoosh'); D.tl.move(wheelCheese, { x: 1.5 }, D.t, 3.0, 'in'); D.tl.turn(wheelCheese, { z: -8 }, D.t, 3.0, 'in');
+  D.go(max, 3.4, 5.4, 2.6, { run: true }); D.go(olive, -0.8, 9.2, 2.8, { run: true }); D.go(carl, -4.5, 5.2, 4.6);
   D.say(max, "I got it! I got it! ...I don't got it!", { anim: 'run' });
   D.say(olive, "Tackle it, Max!", { anim: 'point' });
   D.sfx('thud'); D.shake(0.4, 0.3);
@@ -256,6 +257,7 @@ export function build(stage, tl) {
   D.say(max, "Pete... it's getting REALLY bigger!", { anim: 'scared' });
   D.sfx('rumble', 0, { dur: 2.5 }); D.tl.size(dough, { x: 2.4, y: 2.2, z: 2.4 }, D.t, 2.6, 'in');
   D.say(olive, "It's going to eat the kitchen!", { anim: 'scared' });
+  D.go(pete, -3, 7.8, 1.0);
   D.say(pete, "Nobody panic! Everybody PANIC! No wait—", { anim: 'scared', face: 'wow' });
   D.sfx('boing'); D.shake(0.6, 0.6); D.tl.size(dough, { x: 1.2, y: 0.7, z: 1.2 }, D.t, 0.5, 'out');
   D.act(max, 'scared', 2); D.say(max, "AAAH! It exploded! I'm covered in dough!");
@@ -360,8 +362,8 @@ export function build(stage, tl) {
   tl.move(pz, { y: R + 0.3 + 2.75 }, at(11.6), 1.4, 'linear');
   tl.move(pz, { x: 38, y: R + 0.3 + 8.5 }, at(13.0), 1.6, 'out').move(pz, { x: 50, y: R + 0.3 }, at(14.6), 2.0, 'in').move(pz, { x: 60 }, at(16.6), 2.4, 'out');
   tl.sfx('rumble', R0, { dur: 12 }); tl.sfx('boing', R0 + 13.0).sfx('whoosh', R0 + 13.0, { dur: 1.6 });
-  tl.walk(pete, 22.5, 3.0, at(1.0), 10.6, { run: true }); tl.walk(pete, 49.5, 3.4, at(13.0), 5.5, { run: true });
-  tl.walk(max, 52, 3.4, at(6.0), 12.0, { run: true }); tl.walk(olive, 48, 5, at(9.0), 9.5, { run: true });
+  tl.walk(pete, 22.5, 3.0, at(1.0), 10.6, { run: true }); tl.walk(pete, 46.5, 3.2, at(13.0), 5.5, { run: true });
+  tl.walk(max, 53.5, 3.8, at(3.0), 14.5, { run: true }); tl.walk(olive, 49.5, 7, at(2.0), 15.5, { run: true });
   D.cam([-8, 8, 26], [-6, 4, 2.5], 3.0, 'inOut');
   D.say(pete, "STOP, PIZZA! Come back!", { anim: 'scared', gap: 0.2 });
   D.say(max, "It's rolling away!", { anim: null, gap: 0.1 });
@@ -377,7 +379,7 @@ export function build(stage, tl) {
   tl.turn(pz, { x: -Math.PI / 2 }, D.t, 0.9, 'bounce').move(pz, { y: 0.9 }, D.t, 0.9, 'bounce');
   D.cut([56, 10, 28], [54, 3, -1], 36); D.cam([50, 8, 22], [53, 3, 0], 4, 'out');
   D.enter(gigi, 51, -2.5, -0.4, 0.3); D.act(gigi, 'sit', 40); D.act(gigi, 'wow', 2.0);
-  D.enter(biscuit, 45, 6, -1.6, 0.45); D.tl.walk(biscuit, 56, 4.2, D.t, 2.4, { run: true });
+  D.enter(biscuit, 45, 6, -1.6, 0.45); D.tl.walk(biscuit, 59.5, 1.5, D.t, 2.4, { run: true });
   D.say(gigi, "Oh my! Dinner has arrived!", { anim: 'talk' });
   D.say(pete, "...Phew... Found you... pizza...", { anim: null, gap: 0.2 }); D.say(max, "...Can't... breathe...", { anim: 'laugh' });
   D.say(olive, "Is it... still... in one piece?", { anim: null });
@@ -418,9 +420,9 @@ export function build(stage, tl) {
   D.music('party'); D.show(fest); fest.visible = false; D.place(street); D.hide(gigi);
   D.mood({ sky: 0x151a3d, sun: 0x8fa8ff, sunInt: 0.9, sunPos: [20, 40, 30], hemi: 0.35, env: 0.3, exposure: 1.2 });
   tl.show(fest, D.t);
-  D.enter(pete, 9, 4, 0, 0.3); D.enter(olive, 5, 5, 0.3, 0.3); D.enter(max, 12.5, 5.6, -0.3, 0.3); D.enter(gigi, 15, 4.8, -0.5, 0.3);
-  D.enter(carl, 18, 5.6, -0.6, 0.3); D.enter(biscuit, 2, 6, 0.5, 0.3);
-  D.hide(pz); const bigPizza = new THREE.Group(); const bigDisc = B.pizza(3.2); bigDisc.userData.x0 = 0; add(bigDisc, 9, 3.2 + 0.3 + 3.4, 1.5, scene); bigDisc.rotation.x = Math.PI / 2; D.show(bigDisc);
+  D.enter(pete, 9.5, 4, 0, 0.3); D.enter(olive, 5, 5.2, 0.3, 0.3); D.enter(max, 14, 6, -0.3, 0.3); D.enter(gigi, 18.2, 4.4, -0.5, 0.3);
+  D.enter(carl, 22.4, 6, -0.6, 0.3); D.enter(biscuit, 1, 6.8, 0.5, 0.3);
+  D.hide(pz); const bigPizza = new THREE.Group(); const bigDisc = B.pizza(3.2); bigDisc.userData.x0 = 0; add(bigDisc, 9, 3.2 + 0.3 + 4.6, -4.2, scene); bigDisc.rotation.x = Math.PI / 2; D.show(bigDisc); D.subject(bigDisc, 'pizza');
   tl.fn(0, 5000, () => { bigDisc.userData.spin.rotation.z = 0; });
   D.wide([-12, 14, 38], [9, 5, 0], { fov: 38, drift: 9, to: [-2, 12, 32] });
   D.narrate("By nightfall, the whole town came to the festival.");

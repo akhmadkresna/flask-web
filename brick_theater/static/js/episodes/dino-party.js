@@ -46,7 +46,7 @@ export function build(stage, tl) {
   for (const x of [-3.8, 3.8]) table.add(B.at(B.mesh(B.cyl(1, 0.7, 0.8, 18), x < 0 ? C.red : C.blue), x, 3.9, 0));
   add(table, -17, 0.3, 1, meadow);
   const balloons = [];
-  [C.red, C.yellow, C.blue, C.green, C.pink, C.orange, C.purple, C.teal].forEach((c, i) => { const b = B.balloon(c); const a = (i / 8) * Math.PI * 2; add(b, Math.cos(a) * 14, 0, Math.sin(a) * 4 - 1, meadow); balloons.push(b); b.visible = false; D.seen.add(b); });
+  [C.red, C.yellow, C.blue, C.green, C.pink, C.orange, C.purple, C.teal].forEach((c, i) => { const b = B.balloon(c); const a = (i / 8) * Math.PI * 2; add(b, Math.cos(a) * 22, 0, Math.sin(a) * 9 - 1, meadow); balloons.push(b); b.visible = false; D.seen.add(b); });
   // ---- Rex's valley (home)
   const valley = grp();
   valley.add(B.baseplate(130, 80, 0x8fbf5a));
@@ -85,6 +85,7 @@ export function build(stage, tl) {
   hat.visible = false;
   const tear = B.mesh(new THREE.SphereGeometry(0.35, 10, 8), 0x7fd0ff, { opacity: 0.8 }); tear.scale.y = 1.4; rex.userData.rig.head.add(tear); tear.position.set(1.8, 1.0, 2.35); tear.visible = false;
   const note = B.balloon(C.red); scene.add(note); note.visible = false; D.seen.add(note);
+  D.subject(note, 'balloon'); D.subject(brg, 'bridge'); D.subject(cakeB, 'cake'); D.subject(shrooms, 'mushroom', 'mushrooms');
   const sc = (...ls) => ls.forEach(([a, t, o]) => D.say(a, t, o));
   const conf = (x, y, z, seed) => { const c = B.confetti({ origin: new THREE.Vector3(x, y, z), spread: 12, up: 18, life: 5.5, seed }); scene.add(c); c.visible = false; return c; };
   const stomp = (n, vol = 0.6) => { for (let i = 0; i < n; i++) { D.tl.sfx('stomp', D.t + i * 0.75, { vol }); D.tl.shake(D.t + i * 0.75, 0.35, 0.18); } };
@@ -202,10 +203,10 @@ export function build(stage, tl) {
   D.frame([rex, pip], { dist: 38, lookH: 6, h: 7 });
   sc([rex, 'Oh dear. That bridge is very narrow.'], [pip, "It's fine. It's strong. It's sturdy. It's... well, it's old."]);
   sc([rex, 'How old?'], [pip, 'Older than me. And I am quite old. For a bird.'], [rex, "I'm not sure about this, Pip."], [pip, "Trust me. It's just a tiny bridge."]);
-  D.go(rex, -14, 10, 2.6); D.act(rex, 'walk', 2.6); D.wait(2.6);
+  D.go(rex, -14, 10, 2.6); D.act(rex, 'walk', 2.6); D.tl.walk(pip, -11, 19, D.t, 2.6, { kind: 'hop' }); D.wait(2.6);
   sc([rex, 'Right foot... left foot... please hold...']);
   D.cut([-6, 14, 34], [-4, 5, -2], 36);
-  D.go(rex, -4, -2, 4.0); D.act(rex, 'walk', 4.0); stomp(5, 0.6);
+  D.go(rex, -4, -2, 4.0); D.act(rex, 'walk', 4.0); D.tl.walk(pip, -3, 10.5, D.t, 4.0, { kind: 'hop' }); stomp(5, 0.6);
   sc([pip, "See? It's fine! Keep going!"], [rex, "I'm doing it. I'm really doing it!"]);
   D.sfx('creak'); D.shake(1.0, 0.25); D.shout('Creeeeak...', 2.0, 'Bridge');
   sc([rex, 'Did you hear that?', { anim: 'scared' }], [pip, 'Hear what? Keep walking!']);
@@ -216,8 +217,8 @@ export function build(stage, tl) {
   D.act(pip, 'fly', 2.6); D.sfx('squeak');
   sc([pip, "Hold on! Don't look down!"], [rex, "Everything is down! There's no up here!"], [pip, 'Look at your tail!']);
   D.cut([-6, 10, 28], [-4, 4, -2], 34); D.sfx('whoosh');
-  sc([rex, 'My tail?'], [pip, 'Swing it across! Make it a bridge!'], [rex, "Oh! A tail bridge! That's an excellent idea!"]);
-  D.tl.turn(rex, { y: Math.PI / 2 }, D.t, 0.5, 'out'); D.tl.move(rex, { x: 14, z: -2 }, D.t, 3.0, 'inOut'); D.act(rex, 'walk', 3.0); stomp(4, 0.7);
+  sc([rex, 'My tail?'], [pip, 'Swing it across! Use it like a plank!'], [rex, "Oh! A tail bridge! That's an excellent idea!"]);
+  D.tl.turn(rex, { y: Math.PI / 2 }, D.t, 0.5, 'out'); D.tl.move(rex, { x: 14, z: -2 }, D.t, 3.0, 'inOut'); D.act(rex, 'walk', 3.0); D.tl.walk(pip, 14, 10.5, D.t, 3.0, { kind: 'hop' }); stomp(4, 0.7);
   D.shout('Wheeee! Wobble! Wobble!', 2.2, 'Rex'); D.sfx('boing');
   D.act(rex, 'roar', 1.2); D.sfx('roar'); D.shake(1.0, 0.3);
   sc([rex, 'I did it! I crossed the river!', { anim: 'cheer' }]);

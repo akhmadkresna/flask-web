@@ -17,7 +17,7 @@ const idOf = (o) => { if (!ids.has(o)) ids.set(o, ++idN); return ids.get(o); };
 export class Timeline {
   constructor() {
     this.groups = new Map(); this.steps = new Map(); this.fns = []; this.events = []; this.captions = []; this.actors = [];
-    this.voices = {}; this.shakes = []; this.duration = 60; this.musicTracks = []; this.title = '';
+    this.voices = {}; this.subjects = []; this.shakes = []; this.duration = 60; this.musicTracks = []; this.title = '';
     this.camPos = new THREE.Vector3(0, 12, 40); this.camLook = new THREE.Vector3(0, 4, 0); this.camFov = { v: 35 };
     this.bg = { color: new THREE.Color(0x9fd4ff) }; // scene background/fog colour, tweenable
     this.bgKeys = [];
@@ -29,9 +29,11 @@ export class Timeline {
       const key = `${idOf(obj)}|${prop}|${axis}`;
       let g = this.groups.get(key);
       if (!g) { g = { holder, axis, init: holder[axis], tracks: [] }; this.groups.set(key, g); }
-      const last = g.tracks[g.tracks.length - 1];
-      if (last && start < last.start - 1e-6) console.warn('Timeline: tweens must be added in time order', key, start, last.start);
-      g.tracks.push({ start, dur, from: last ? last.to : g.init, to: to[axis], ez: typeof ez === 'function' ? ez : ease[ez] });
+      const tr = g.tracks, last = tr[tr.length - 1];
+      tr.push({ start, dur, from: last ? last.to : g.init, to: to[axis], ez: typeof ez === 'function' ? ez : ease[ez] });
+      if (last && start < last.start - 1e-6) { // inserted out of order: keep tracks sorted and re-chain every 'from'
+        tr.sort((a, b) => a.start - b.start); tr.forEach((q, i) => { q.from = i ? tr[i - 1].to : g.init; });
+      }
     }
     return this;
   }
@@ -53,18 +55,33 @@ export class Timeline {
     if (sfx) this.sfx('pop', start); return this;
   }
   // value of the last-queued tween (the "pen"): lets us compute headings
+  // target value of the last tween that has started by time t (what the object is heading to / resting at)
+  penAt(obj, prop, axis, t) {
+    const g = this.groups.get(`${idOf(obj)}|${prop}|${axis}`); if (!g) return obj[prop][axis];
+    let v = g.init; for (const q of g.tracks) if (q.start <= t + 1e-6) v = q.to; return v;
+  }
+  // start time of the latest tween on that value that begins at or before t (-Infinity if none)
+  lastStart(obj, prop, axis, t) {
+    const g = this.groups.get(`${idOf(obj)}|${prop}|${axis}`); if (!g) return -Infinity;
+    let r = -Infinity; for (const q of g.tracks) if (q.start <= t + 1e-6) r = Math.max(r, q.start); return r;
+  }
+  // time the latest tween that begins at or before t finishes (-Infinity if none)
+  lastEnd(obj, prop, axis, t) {
+    const g = this.groups.get(`${idOf(obj)}|${prop}|${axis}`); if (!g) return -Infinity;
+    let r = -Infinity; for (const q of g.tracks) if (q.start <= t + 1e-6) r = Math.max(r, q.start + q.dur); return r;
+  }
   pen(obj, prop, axis) { const g = this.groups.get(`${idOf(obj)}|${prop}|${axis}`); return g ? g.tracks[g.tracks.length - 1]?.to ?? g.init : obj[prop][axis]; }
 
   cast(actor, name) { if (!this.actors.includes(actor)) this.actors.push(actor); if (name) actor.name = name; return actor; }
   act(actor, type, start, end, o) { this.cast(actor); actor.userData.windows.push({ type, start, end, o }); return this; }
   // face a direction (yaw) at time t, taking the short way round
   face(actor, yaw, t, dur = 0.25) {
-    let cur = this.pen(actor, 'rotation', 'y'); let d = ((yaw - cur + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+    let cur = this.penAt(actor, 'rotation', 'y', t); let d = ((yaw - cur + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
     return this.turn(actor, { y: cur + d }, t, dur, 'out');
   }
-  lookAt(actor, x, z, t, dur = 0.25) { return this.face(actor, Math.atan2(x - this.pen(actor, 'position', 'x'), z - this.pen(actor, 'position', 'z')), t, dur); }
+  lookAt(actor, x, z, t, dur = 0.25) { return this.face(actor, Math.atan2(x - this.penAt(actor, 'position', 'x', t), z - this.penAt(actor, 'position', 'z', t)), t, dur); }
   walk(actor, x, z, start, dur, { run = false, y = null, kind = null } = {}) {
-    const px = this.pen(actor, 'position', 'x'), pz = this.pen(actor, 'position', 'z');
+    const px = this.penAt(actor, 'position', 'x', start), pz = this.penAt(actor, 'position', 'z', start);
     if (Math.hypot(x - px, z - pz) > 0.01) this.face(actor, Math.atan2(x - px, z - pz), Math.max(0, start - 0.2), 0.2);
     this.move(actor, { x, z, ...(y != null ? { y } : {}) }, start, dur, 'linear');
     return this.act(actor, kind || (run ? 'run' : 'walk'), start, start + dur);

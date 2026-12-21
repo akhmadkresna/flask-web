@@ -2,6 +2,7 @@
 // captions are always on screen long enough to read and there are no accidental silent gaps.
 import * as THREE from 'three';
 import { MUSIC } from './music.js';
+import { polish } from './polish.js';
 
 export class Director {
   constructor(stage, tl, { cps = 12 } = {}) {
@@ -92,5 +93,12 @@ export class Director {
   }
   music(name) { this.tl.musicAt(this.t, name ? (typeof name === 'string' ? MUSIC[name] : name) : null); return this; }
 
-  end(tail = 1) { this.tl.duration = this.t + tail; return this; }
+  // register a prop that captions may talk about (so the camera has to show it): D.subject(obj, 'pizza')
+  subject(obj, ...words) { this.tl.subjects.push({ obj, words }); return this; }
+  // finish: sets the length, then checks every shot and repairs camera/facing problems (see polish.js)
+  end(tail = 1) {
+    this.tl.duration = this.t + tail;
+    if (!globalThis.__NOPOLISH) { const r = polish(this.stage, this.tl); globalThis.__POLISH = r; }
+    return this;
+  }
 }
