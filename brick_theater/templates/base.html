@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b2a4a">
+<title>{% block title %}Brick Theater{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+<header class="top">
+  <a class="logo" href="/" aria-label="Brick Theater home">
+    <span class="studs"><i style="--c:#d01012"></i><i style="--c:#f7d117"></i><i style="--c:#0a5ac2"></i><i style="--c:#2a9d4a"></i></span>
+    <span>Brick Theater</span>
+  </a>
+  <nav>
+    <a href="/" class="{% block nav_home %}{% endblock %}">🎬 Episodes</a>
+    <a href="/reactions" class="{% block nav_react %}{% endblock %}">😂 My reactions</a>
+  </nav>
+</header>
+{% block content %}{% endblock %}
+</body>
+</html>

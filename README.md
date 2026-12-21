@@ -25,3 +25,10 @@ Open the printed `http://<computer-ip>:5000` URL on your phone.
   in its settings, and allow UDP 1900 + TCP 5000 through your computer's firewall.
   As a fallback, paste the TV's description URL under "TV not found?".
 - TVs decode H.264 MP4 most reliably. MKV/HEVC support varies by model.
+
+---
+
+## Also in this repo: Brick Theater 🧱
+
+`brick_theater/` is a separate Flask app: brick-style 3D animated episodes for kids, with a
+"film my reaction" button. See [brick_theater/README.md](brick_theater/README.md).

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block bodyclass %}watch{% endblock %}
+{% block title %}{{ ep.title }} · Brick Theater{% endblock %}
+{% block content %}
+<script type="importmap">
+{ "imports": { "three": "{{ url_for('static', filename='vendor/three/three.module.js') }}",
+               "three/addons/": "{{ url_for('static', filename='vendor/three/addons/') }}" } }
+</script>
+<main class="wrap watchwrap" data-slug="{{ ep.slug }}" data-title="{{ ep.title }}" data-next="{{ next_ep.slug if next_ep else '' }}" data-next-title="{{ next_ep.title if next_ep else '' }}">
+  <h1 class="eptitle"><span class="badge">Episode {{ ep.number }}</span> {{ ep.title }}</h1>
+
+  <div class="player" id="player">
+    <div class="stage" id="stage">
+      <canvas id="view"></canvas>
+      <div class="caption" id="caption" hidden></div>
+      <div class="overlay" id="loading"><div class="spinner"></div><p>Building the set…</p></div>
+      <button class="overlay bigplay" id="bigplay" hidden aria-label="Play episode"><span>▶</span></button>
+      <div class="overlay count" id="count" hidden></div>
+      <div class="overlay end" id="endcard" hidden>
+        <h2>The End! 🎉</h2>
+        <div class="endbtns">
+          <button id="again" class="btn">↺ Watch again</button>
+          <a id="nextep" class="btn alt" hidden>Next episode ▶</a>
+          <a href="/reactions" class="btn ghost">😂 My reactions</a>
+        </div>
+      </div>
+      <div class="overlay err" id="error" hidden></div>
+      <div class="bubble" id="bubble" hidden><video id="cam" playsinline muted></video><span class="rec" id="recdot">● REC</span></div>
+    </div>
+
+    <div class="controls">
+      <button id="pp" class="ctl" aria-label="Play or pause">▶</button>
+      <button id="restart" class="ctl sm" aria-label="Restart">↺</button>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+      <span id="time" class="time">0:00</span>
+      <button id="music" class="ctl sm on" aria-label="Music" title="Music">🎵</button>
+      <button id="sfx" class="ctl sm on" aria-label="Sound effects" title="Sound effects">🔊</button>
+      <button id="full" class="ctl sm" aria-label="Full screen">⛶</button>
+    </div>
+  </div>
+
+  <section class="reactpanel" id="reactpanel">
+    <label class="switch">
+      <input type="checkbox" id="film"><span class="track"><span class="knob"></span></span>
+      <span class="lbl"><strong>🎥 Film my reaction</strong><small id="filmhint">Uses the camera and microphone. Videos stay on this computer.</small></span>
+    </label>
+    <button id="stoprec" class="btn danger" hidden>■ Stop &amp; save</button>
+  </section>
+</main>
+
+<dialog id="review" class="dlg">
+  <form method="dialog" id="reviewform">
+    <h2>Your reaction! 😄</h2>
+    <video id="preview" controls playsinline></video>
+    <label class="field">Who's in the video?
+      <input id="who" maxlength="40" placeholder="e.g. Maya &amp; Dad" autocomplete="off">
+    </label>
+    <p class="muted" id="savemsg"></p>
+    <div class="endbtns">
+      <button type="button" id="save" class="btn">💾 Save to My reactions</button>
+      <a id="download" class="btn alt">⬇ Download</a>
+      <button type="button" id="discard" class="btn ghost">🗑 Throw away</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="{{ url_for('static', filename='js/watch.js') }}"></script>
+{% endblock %}

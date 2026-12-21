@@ -1,0 +1,101 @@
+# Brick Theater 🧱🎬
+
+A kid-friendly web app of **brick-style 3D animated episodes**. Pick an episode, press play, and
+**film your reaction** — the app records the episode, your face (a little camera bubble), the
+episode sound and your laughing into one video you can keep, download, or watch again.
+
+| | |
+|---|---|
+| **Ep 1** 🍕 Pizza Pete and the Runaway Pizza | a chef, a giant pizza and a very bad rolling problem |
+| **Ep 2** 🚀 Zoe, Comet and the Missing Star Brick | astronaut + dog + a lost alien on the Moon |
+| **Ep 3** 🦖 Rex Wants to Party | a huge dinosaur crashes a party (he's just shy) |
+
+## Run it
+
+```bash
+cd brick_theater
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python app.py                  # → http://localhost:5050
+```
+
+Everything (including the 3D library) is bundled — **no internet needed** once it's running.
+
+### On a tablet / phone / TV browser on your home Wi-Fi
+
+Browsers only allow the **camera and microphone on `localhost` or `https://`**. Watching works over
+plain http, but to film reactions from another device run it with HTTPS:
+
+```bash
+pip install -r requirements-https.txt      # one time (adds `cryptography`)
+HOST=0.0.0.0 HTTPS=1 python app.py         # prints https://<your-computer-ip>:5050
+```
+
+Open that address on the tablet. The certificate is self-signed, so the browser shows a warning once:
+choose *Advanced → Proceed*. Then tap **Film my reaction** and allow the camera.
+
+## How a reaction is made
+
+1. Open an episode and switch on **🎥 Film my reaction** (allow camera + mic).
+2. Press ▶ — a **3‑2‑1** countdown, then the episode plays from the start while it films.
+3. When the episode ends (or you tap **Stop & save**) you get a preview. Type who's in it, then
+   **Save** (goes in *My reactions*), **Download**, or throw it away.
+
+Reaction videos are stored **only on the computer running the app**, in `brick_theater/reactions/`
+(set `REACTIONS_DIR` to move it). Nothing is sent anywhere. If `ffmpeg` is installed the server
+also tidies each file (no re-encode) so seeking works in every player.
+
+Keyboard: `Space` play/pause · `←` `→` ±5 s · `F` fullscreen.
+
+## How it works
+
+The episodes aren't pre-rendered video files — they are **real-time 3D animations** (Three.js) that
+play in the browser, scripted as timelines. That's what lets the app record your reaction on top
+of them, and it means a new episode is just a small JS file.
+
+```
+brick_theater/
+  app.py                  Flask: pages + reaction upload/list/delete API
+  episodes.py             episode catalogue (title, blurb, colour, length)
+  templates/              home, watch, reactions pages
+  static/js/
+    bricks.js             brick/plate/minifig/dog/T‑rex/rocket/pizza… toolkit (glossy plastic look)
+    engine.js             Timeline (seekable keyframes), Stage (lights/shadows/camera), Player
+    audio.js              synthesized sound effects + music (no audio files)
+    recorder.js           episode + webcam bubble + captions + mic → MediaRecorder video
+    watch.js              the watch page: controls, countdown, review/save
+    episodes/<slug>.js    one file per episode
+  static/vendor/three/    Three.js (MIT) so it works offline
+  tools/                  dev helpers (screenshots, thumbnails, end-to-end test)
+```
+
+### Adding an episode
+
+1. Copy `static/js/episodes/dino-party.js` to `static/js/episodes/<new-slug>.js` and edit it.
+   An episode exports `build(stage, tl)`; you place bricks and characters, then script them:
+
+   ```js
+   tl.walk(pete, -18, 3, 1.2, 2.6);              // walk to x,z starting at 1.2s for 2.6s
+   tl.say('Pete', 'Behold! The BIGGEST pizza!', 4.6, 3);   // caption (+ talking animation via tl.act)
+   tl.pop(brick, 5, 0.4);                         // brick pops into place
+   tl.cam([x, y, z], [lookX, lookY, lookZ], 4.6, 2.2);     // camera move
+   tl.sfx('boing', 10.8);                         // sound effect
+   ```
+   Everything is a pure function of time, so pausing, scrubbing and replaying always look identical.
+   Add tweens for one object **in time order**.
+2. Add an entry to `episodes.py` with the same slug.
+3. `tools/make_thumbs.sh` (needs the app running + Playwright) makes the card picture — add the slug
+   and a poster time at the top of that script.
+
+Dev extras: `BRICK_DEV=1 python app.py` adds a hidden `/watch/_lab` page showing every character;
+`node tools/shoot.mjs <slug> 5,12,30 outdir` screenshots an episode at those seconds;
+`node tools/e2e.mjs` runs the whole watch → record → save → delete flow with a fake webcam.
+
+## Notes
+
+- Needs a browser with WebGL and `MediaRecorder`: current Chrome, Edge, Firefox or Safari 15+.
+  Recordings are WebM (MP4 on Safari).
+- "Brick" is just a style here — the models are drawn from simple boxes and cylinders in code and
+  aren't official LEGO® parts. LEGO® is a trademark of the LEGO Group, which doesn't sponsor this project.
+- Anyone on your network who can open the page can watch, record and delete reactions — run it at home,
+  not on the public internet.
