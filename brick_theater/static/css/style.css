@@ -84,7 +84,7 @@ a.card:active { transform: translateY(2px); }
 .endbtns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 .caption { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); max-width: 88%; background: #000b; color: #fff; padding: 8px 18px 10px; border-radius: 16px; font-size: clamp(11px, 3.1cqw, 28px); line-height: 1.25; text-align: center; font-weight: 800; pointer-events: none; }
 .caption b { margin-right: 6px; }
-.bubble { position: absolute; right: 2.5%; bottom: 3%; width: clamp(90px, 17%, 190px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 5px solid #fff; box-shadow: 0 6px 18px #0008; background: #000; z-index: 3; }
+.bubble { position: absolute; right: 2.5%; bottom: 3%; width: clamp(90px, 17%, 190px); aspect-ratio: 1; border-radius: 26%; overflow: hidden; border: 5px solid #fff; box-shadow: 0 6px 18px #0008; background: #000; z-index: 3; }
 .bubble video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .rec { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: .7rem; color: #fff; text-shadow: 0 1px 3px #000; animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: .25; } }

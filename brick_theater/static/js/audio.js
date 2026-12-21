@@ -88,12 +88,12 @@ export class Sound {
   }
   stopMusic() { if (this._timer) { clearInterval(this._timer); this._timer = null; } }
   _note(step, t, dur) {
-    const m = this._m, c = this.ctx, S = m.scale, bar = Math.floor(step / 8) % m.chords.length, chord = m.chords[bar];
+    const m = this._m, vol = m.vol ?? 1, c = this.ctx, S = m.scale, bar = Math.floor(step / 8) % m.chords.length, chord = m.chords[bar];
     const f = (deg, oct = 0) => { const n = deg + S.length * oct; const o = Math.floor(n / S.length); return m.root * 2 ** ((S[((n % S.length) + S.length) % S.length] + 12 * o) / 12); };
     const s = step % 8;
-    const voice = (type, freq, d, vol) => {
+    const voice = (type, freq, d, mv) => {
       const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * mv, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.connect(g); g.connect(this.musicBus); o.start(t); o.stop(t + d + 0.05);
     };
     if (s % 4 === 0) voice('triangle', f(chord[0], -1), dur * 3.6, 0.5);               // bass

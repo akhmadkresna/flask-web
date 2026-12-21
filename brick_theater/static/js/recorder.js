@@ -52,10 +52,10 @@ export class ReactionRecorder {
     // camera bubble (mirrored, centre-cropped to a circle)
     const v = this.video;
     if (v && v.videoWidth) {
-      const r = 120, cx = W - r - 36, cy = H - r - 36, s = Math.min(v.videoWidth, v.videoHeight);
-      g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); g.translate(cx + r, cy - r); g.scale(-1, 1);
-      g.drawImage(v, (v.videoWidth - s) / 2, (v.videoHeight - s) / 2, s, s, 0, 0, r * 2, r * 2); g.restore();
-      g.lineWidth = 9; g.strokeStyle = '#fff'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+      const size = 240, x = W - size - 36, y = H - size - 36, rad = size * 0.26, s = Math.min(v.videoWidth, v.videoHeight);
+      g.save(); g.beginPath(); g.roundRect(x, y, size, size, rad); g.clip(); g.translate(x + size, y); g.scale(-1, 1);
+      g.drawImage(v, (v.videoWidth - s) / 2, (v.videoHeight - s) / 2, s, s, 0, 0, size, size); g.restore();
+      g.lineWidth = 9; g.strokeStyle = '#fff'; g.beginPath(); g.roundRect(x, y, size, size, rad); g.stroke();
     }
     if (cap) this._caption(cap, voices);
     g.font = '800 24px ui-rounded, "Trebuchet MS", sans-serif'; g.textAlign = 'left'; g.fillStyle = '#fffd'; g.shadowColor = '#000a'; g.shadowBlur = 6;

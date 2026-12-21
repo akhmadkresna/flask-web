@@ -1,139 +1,339 @@
-// Episode 3 — Rex Wants to Party
+// Episode 3 — Rex Wants to Party  (≈11 min)
 import * as THREE from 'three';
 import * as B from '../bricks.js';
+import * as P from '../props.js';
+import { Director } from '../director.js';
 const { C } = B;
 
-function bunting(x0, x1, y, z, tl) {
+function bunting(x0, x1, y, z) {
   const g = new THREE.Group(), n = 12, cols = [C.red, C.yellow, C.blue, C.green, C.pink, C.orange];
   const sh = new THREE.Shape(); sh.moveTo(-0.7, 0); sh.lineTo(0.7, 0); sh.lineTo(0, -1.5); sh.closePath();
   const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false });
-  for (let i = 0; i < n; i++) {
-    const u = (i + 0.5) / n, f = B.mesh(geo, cols[i % cols.length], { rough: 0.6 }); f.position.set(x0 + (x1 - x0) * u, y - Math.sin(u * Math.PI) * 1.8 - 0.05, z); g.add(f);
-  }
+  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, f = B.mesh(geo, cols[i % cols.length], { rough: 0.6 }); f.position.set(x0 + (x1 - x0) * u, y - Math.sin(u * Math.PI) * 1.8 - 0.05, z); g.add(f); }
   const line = B.mesh(new THREE.CylinderGeometry(0.04, 0.04, x1 - x0, 6), C.white); line.rotation.z = Math.PI / 2; line.position.set((x0 + x1) / 2, y, z); g.add(line);
   return g;
 }
 
 export function build(stage, tl) {
-  const scene = stage.scene, add = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); scene.add(o); return o; };
-  B.sunLight(stage, { color: 0xfff0d8, intensity: 2.5, pos: [-30, 50, 40] });
-  tl.bg.color.set(0x9fd4ff); tl.duration = 58;
-  tl.music = { bpm: 124, root: 262, scale: [0, 2, 4, 7, 9], chords: [[0, 2, 3], [1, 3, 4], [2, 4, 0], [1, 3, 0]], arp: [0, 2, 1, 3, 2, 1, 0, 2], lead: 'square', hatAll: true, melody: [4, null, 3, null, 2, 3, 4, null, 2, null, 1, null, 2, 3, 2, null] };
-  tl.voices = { Mia: '#ff9ac8', Leo: '#8fc3ff', Dee: '#c9a0ff', Rex: '#8ff08a' };
+  const scene = stage.scene, D = new Director(stage, tl);
+  const grp = () => { const g = new THREE.Group(); scene.add(g); return g; };
+  const add = (o, x = 0, y = 0, z = 0, p = scene) => { o.position.set(x, y, z); p.add(o); return o; };
+  tl.voices = { Mia: '#ff9ac8', Leo: '#8fc3ff', Dee: '#c9a0ff', Rex: '#8ff08a', Pip: '#7fd0ff', Frog: '#9cff8f' };
+  const DAY = { sky: 0x9fd4ff, sun: 0xfff0d8, sunInt: 2.5, sunPos: [-30, 50, 40], hemi: 0.55, env: 0.55, exposure: 1.05 };
+  const GOLD = { sky: 0xffc9a0, sun: 0xffb070, sunInt: 2.2, sunPos: [-40, 22, 30], hemi: 0.5, env: 0.5, exposure: 1.05 };
+  tl.bg.color.set(DAY.sky);
+  const mood = (m, dur = 0) => D.mood({ ...m, dur });
 
-  // ---------- world ----------
-  add(B.baseplate(130, 80, C.lime), 0, 0, -8);
-  const path = B.mesh(B.rbox(130, 0.3, 10, 0.05), C.tan, { rough: 0.9, cast: false }); add(path, 0, 0.15, 3);
-  for (const [x, z, s, r] of [[-40, -20, 1.5, 0], [-30, -26, 1.3, 1], [-20, -24, 1.6, 0], [-8, -28, 1.2, 1], [8, -27, 1.5, 0], [22, -26, 1.3, 1], [34, -22, 1.6, 0], [44, -16, 1.4, 1], [-48, -10, 1.4, 1], [52, -4, 1.5, 0], [-52, 4, 1.3, 0], [30, -34, 1.7, 1], [-14, -36, 1.8, 0]]) add(B.tree(s, { round: !!r }), x, 0, z);
-  for (let i = 0; i < 40; i++) add(B.flower([C.pink, C.yellow, C.white, C.orange, C.purple][i % 5]), -50 + ((i * 53) % 100), 0.1, -14 + ((i * 29) % 36)).visible = ((i * 53) % 100) > 6 || true;
-  // pole + bunting + banner
-  for (const x of [-20, 20]) add(B.mesh(B.cyl(0.25, 0.3, 12, 10), C.brown), x, 6, -8);
-  add(bunting(-20, 20, 11.6, -8), 0, 0, 0); add(bunting(-20, 20, 9.2, -7.9), 0, 0, 0);
-  add(B.sign('PARTY TIME!', 16, 3.2, { bg: '#7b3fb5', fg: '#f7d117' }), 0, 14.6, -8.4);
-  // DJ booth
+  // =====================================================  LOCATIONS
+  // ---- party meadow
+  const meadow = grp();
+  meadow.add(B.baseplate(130, 80, C.lime)); add(B.mesh(B.rbox(130, 0.3, 10, 0.05), C.tan, { rough: 0.9, cast: false }), 0, 0.15, 3, meadow);
+  for (const [x, z, s, r] of [[-40, -20, 1.5, 0], [-30, -26, 1.3, 1], [-20, -24, 1.6, 0], [-8, -28, 1.2, 1], [8, -27, 1.5, 0], [22, -26, 1.3, 1], [34, -22, 1.6, 0], [44, -16, 1.4, 1], [-48, -10, 1.4, 1], [52, -4, 1.5, 0], [-52, 4, 1.3, 0]]) add(B.tree(s, { round: !!r }), x, 0, z, meadow);
+  for (let i = 0; i < 40; i++) add(B.flower([C.pink, C.yellow, C.white, C.orange, C.purple][i % 5]), -50 + ((i * 53) % 100), 0.1, -14 + ((i * 29) % 36), meadow);
+  for (const x of [-20, 20]) add(B.mesh(B.cyl(0.25, 0.3, 12, 10), C.brown), x, 6, -8, meadow);
+  add(bunting(-20, 20, 11.6, -8), 0, 0, 0, meadow); add(bunting(-20, 20, 9.2, -7.9), 0, 0, 0, meadow);
+  add(B.sign('PARTY TIME!', 16, 3.2, { bg: '#7b3fb5', fg: '#f7d117' }), 0, 14.6, -8.4, meadow);
   const booth = new THREE.Group();
   booth.add(B.at(B.mesh(B.rbox(10, 3.4, 3.4, 0.2), C.black), 0, 1.7, 0));
   const plat = [-2.2, 2.2].map((x) => { const d = B.mesh(B.cyl(1.4, 1.4, 0.2, 28), C.dark); d.position.set(x, 3.5, 0.2); booth.add(d); const l = B.mesh(B.cyl(0.4, 0.4, 0.22, 14), C.red); l.position.set(0.7, 0.01, 0); d.add(l); return d; });
   const spk = [-8, 8].map((x) => { const sp = new THREE.Group(); sp.add(B.at(B.mesh(B.rbox(3.4, 6, 2.6, 0.25), C.black), 0, 3, 0)); const wf = B.mesh(B.cyl(1.0, 1.0, 0.3, 24), C.dark); wf.rotation.x = Math.PI / 2; wf.position.set(0, 2.2, 1.35); sp.add(wf); const tw = B.mesh(B.cyl(0.5, 0.5, 0.3, 18), C.gray); tw.rotation.x = Math.PI / 2; tw.position.set(0, 4.6, 1.35); sp.add(tw); sp.position.set(x, 0, 0); booth.add(sp); return wf; });
-  add(booth, 0, 0, -9);
-  tl.fn(0, tl.duration, (u, lt) => { plat.forEach((d, i) => (d.rotation.y = lt * (i ? 2.6 : -2.2))); spk.forEach((w, i) => w.scale.set(1 + Math.max(0, Math.sin(lt * 8 + i)) * 0.14, 1, 1 + Math.max(0, Math.sin(lt * 8 + i)) * 0.14)); });
-  // party table + cake
+  add(booth, 0, 0, -9, meadow);
+  tl.fn(0, 5000, (u, lt) => { plat.forEach((d, i) => (d.rotation.y = lt * (i ? 2.6 : -2.2))); spk.forEach((w, i) => w.scale.set(1 + Math.max(0, Math.sin(lt * 8 + i)) * 0.14, 1, 1 + Math.max(0, Math.sin(lt * 8 + i)) * 0.14)); });
   const table = new THREE.Group();
   table.add(B.at(B.mesh(B.rbox(12, 0.5, 4, 0.1), C.white), 0, 3.2, 0));
   for (const sx of [-5, 5]) for (const sz of [-1.4, 1.4]) table.add(B.at(B.mesh(B.cyl(0.25, 0.25, 3, 8), C.brown), sx, 1.6, sz));
-  const cake = new THREE.Group(); cake.add(B.at(B.mesh(B.cyl(1.7, 1.7, 1.2, 28), C.pink), 0, 4.1, 0)); cake.add(B.at(B.mesh(B.cyl(1.1, 1.1, 1.0, 28), C.white), 0, 5.2, 0));
-  for (let i = 0; i < 3; i++) { cake.add(B.at(B.mesh(B.cyl(0.07, 0.07, 0.8, 6), C.blue), (i - 1) * 0.45, 6.1, 0)); cake.add(B.at(B.mesh(new THREE.SphereGeometry(0.14, 8, 6), C.yellow, { emissive: 0xffc400, glow: 1 }), (i - 1) * 0.45, 6.6, 0)); }
-  table.add(cake);
+  const cakeB = P.cakeBig(); cakeB.scale.setScalar(0.75); add(cakeB, 0, 3.4, 0, table);
   for (const x of [-3.8, 3.8]) table.add(B.at(B.mesh(B.cyl(1, 0.7, 0.8, 18), x < 0 ? C.red : C.blue), x, 3.9, 0));
-  add(table, -17, 0.3, 1);
-  for (const [x, z] of [[-36, -4], [34, 2], [40, -8]]) add(B.mesh(B.rbox(2, 2, 2, 0.2), C.red), x, 1, z);
+  add(table, -17, 0.3, 1, meadow);
+  const balloons = [];
+  [C.red, C.yellow, C.blue, C.green, C.pink, C.orange, C.purple, C.teal].forEach((c, i) => { const b = B.balloon(c); const a = (i / 8) * Math.PI * 2; add(b, Math.cos(a) * 14, 0, Math.sin(a) * 4 - 1, meadow); balloons.push(b); b.visible = false; D.seen.add(b); });
+  // ---- Rex's valley (home)
+  const valley = grp();
+  valley.add(B.baseplate(130, 80, 0x8fbf5a));
+  add(P.cave(10), -22, 0, -18, valley); add(P.rockPile(7, 11), 16, 0, -10, valley); add(P.rockPile(5, 4), -40, 0, -6, valley);
+  for (const [x, z, s] of [[-8, -6, 1.2], [8, -16, 1.4], [30, -4, 1.1], [-34, 4, 1.3], [24, 10, 1]]) add(P.fern(s), x, 0, z, valley);
+  for (const [x, z] of [[-4, 8], [12, 6], [-28, 10]]) add(P.mushroom(1.3, C.orange), x, 0, z, valley);
+  for (const [x, z, s] of [[40, -18, 1.8], [-46, -16, 1.6], [50, 2, 1.6]]) add(B.tree(s, { round: true }), x, 0, z, valley);
+  add(B.sign('REX', 6, 1.8, { bg: '#4a7a2a', fg: '#fff' }), -22, 11, -9, valley);
+  // ---- the jungle path
+  const jungle = grp();
+  jungle.add(B.baseplate(150, 80, 0x4f9d3f)); add(B.mesh(B.rbox(150, 0.3, 9, 0.05), 0xb89a68, { rough: 0.9, cast: false }), 0, 0.15, 4, jungle);
+  const jr = B.mulberry(23);
+  for (let i = 0; i < 22; i++) add(B.tree(1.4 + jr() * 1.1, { round: jr() > 0.4 }), -62 + jr() * 124, 0, -14 - jr() * 18, jungle);
+  for (let i = 0; i < 18; i++) add(P.fern(0.9 + jr() * 0.8), -60 + jr() * 120, 0, -8 + jr() * 22, jungle);
+  const shrooms = []; for (const x of [-14, 6, 26]) shrooms.push(add(P.mushroom(2.6, [C.red, C.purple, C.pink][shrooms.length]), x, 0, 12, jungle));
+  add(P.rockPile(6, 7), -30, 0, -6, jungle); add(P.rockPile(4, 3), 44, 0, -8, jungle);
+  const vine = add(B.mesh(B.rbox(0.5, 12, 0.5, 0.2), 0x2f7a30), 10, 10, -2, jungle);
+  // ---- river crossing
+  const riverSet = grp();
+  riverSet.add(B.baseplate(160, 90, 0x6fb84a));
+  const riv = add(P.river(160, 22), 0, 0, -2, riverSet); tl.fn(0, 5000, (u, lt) => riv.userData.pose(lt));
+  const brg = add(P.bridge(30), 0, 0, -2, riverSet);
+  for (let i = 0; i < 12; i++) add(B.tree(1.3 + (i % 3) * 0.4, { round: i % 2 }), -60 + i * 11, 0, -26 - (i % 3) * 4, riverSet);
+  for (const x of [-34, 34]) add(P.rockPile(4, 6 + (x > 0)), x, 0, 12, riverSet);
 
-  // ---------- cast ----------
+  // =====================================================  CAST
   const dee = B.minifig({ torso: C.purple, legs: C.black, arms: C.purple, hair: { style: 'short', color: 0x1b1b1b }, face: 'smile', print: (x) => { x.fillStyle = '#f7d117'; x.font = 'bold 40px sans-serif'; x.fillText('DJ', 40, 70); } });
-  add(dee, 0, 0, -6.6); tl.cast(dee, 'Dee');
   const mia = B.minifig({ torso: C.pink, legs: C.blue, arms: C.pink, hair: { style: 'pony', color: 0xb5651d }, hat: 'party', face: 'smile' });
-  add(mia, -7, 0.3, 8); tl.cast(mia, 'Mia');
   const leo = B.minifig({ torso: C.blue, legs: C.dark, arms: C.blue, hat: 'cap', face: 'smile', scale: 0.85 });
-  add(leo, 7, 0.3, 7); tl.cast(leo, 'Leo');
-  const rex = B.trex({ scale: 0.9 }); add(rex, -85, 0.2, -1); rex.rotation.y = Math.PI / 2; tl.cast(rex, 'Rex');
+  const rex = B.trex({ scale: 0.9 });
+  const pip = P.bird(0x4fa3ff);
+  [[dee, 'Dee'], [mia, 'Mia'], [leo, 'Leo'], [rex, 'Rex'], [pip, 'Pip']].forEach(([a, n]) => { scene.add(a); tl.cast(a, n); a.visible = false; D.seen.add(a); a.position.y = a === rex ? 0.2 : (a === pip ? 0 : 0.3); });
   const hat = B.mesh(new THREE.ConeGeometry(1.6, 4, 24), C.purple); hat.position.set(0, 3.0, 0.6); hat.rotation.x = 0.12; hat.scale.setScalar(0.75); rex.userData.rig.head.add(hat);
   const pom = B.mesh(new THREE.SphereGeometry(0.4, 10, 8), C.yellow); pom.position.set(0, 2.2, 0); hat.add(pom); pom.position.y = 2;
   for (let i = 0; i < 3; i++) { const st = B.mesh(B.cyl(1.55 - i * 0.45, 1.6 - i * 0.45, 0.2, 20), C.yellow); st.position.y = -1.2 + i * 1.1; hat.add(st); }
-  const say = (a, text, s, d) => { tl.say(a.name, text, s, d); tl.act(a, 'talk', s, s + d); };
-  const tear = B.mesh(new THREE.SphereGeometry(0.35, 10, 8), 0x7fd0ff, { opacity: 0.8 }); tear.scale.y = 1.4; rex.userData.rig.head.add(tear); tear.position.set(1.8, 1.0, 2.35);
+  hat.visible = false;
+  const tear = B.mesh(new THREE.SphereGeometry(0.35, 10, 8), 0x7fd0ff, { opacity: 0.8 }); tear.scale.y = 1.4; rex.userData.rig.head.add(tear); tear.position.set(1.8, 1.0, 2.35); tear.visible = false;
+  const note = B.balloon(C.red); scene.add(note); note.visible = false; D.seen.add(note);
+  const sc = (...ls) => ls.forEach(([a, t, o]) => D.say(a, t, o));
+  const conf = (x, y, z, seed) => { const c = B.confetti({ origin: new THREE.Vector3(x, y, z), spread: 12, up: 18, life: 5.5, seed }); scene.add(c); c.visible = false; return c; };
+  const stomp = (n, vol = 0.6) => { for (let i = 0; i < n; i++) { D.tl.sfx('stomp', D.t + i * 0.75, { vol }); D.tl.shake(D.t + i * 0.75, 0.35, 0.18); } };
 
-  // balloons (hidden until the party starts)
-  const balloons = [];
-  [C.red, C.yellow, C.blue, C.green, C.pink, C.orange, C.purple, C.teal].forEach((c, i) => { const b = B.balloon(c); const a = (i / 8) * Math.PI * 2; add(b, Math.cos(a) * 14, 0, Math.sin(a) * 4 - 1); balloons.push(b); b.visible = false; });
+  // =====================================================  CH 1 — THE PARTY PLAN
+  D.music('party'); mood(DAY); D.place(meadow);
+  D.enter(dee, 0, -6.6, 0, 0.3); D.enter(mia, -7, 8, 0.2, 0.3); D.enter(leo, 7, 7, -0.2, 0.3);
+  D.wide([0, 12, 46], [0, 6, 0], { fov: 36, drift: 6, to: [0, 9, 36] });
+  D.chapter('Episode 3', 'Rex Wants to Party', 4.2);
+  D.actAll([mia, leo, dee], 'dance', 6, { speed: 8 });
+  D.narrate("It was the day of the biggest party in the whole meadow.", { gap: 0.2 });
+  sc([mia, 'This is going to be the BEST party ever!', { anim: 'cheer' }], [leo, "Is the cake ready? I've been thinking about the cake all week."], [dee, "Relax, Leo. The cake isn't going anywhere."]);
+  D.frame([mia, leo], { dist: 22, lookH: 5 }); D.chat(mia, leo);
+  sc([mia, 'We have balloons. We have bunting. We have music.'], [leo, 'We have snacks. Lots and lots of snacks.'], [dee, 'And we have the best DJ in town.', { face: 'wink' }]);
+  sc([mia, "Dee, you're the only DJ in town."], [dee, "Then I'm also the worst. Hooray!", { face: 'laugh' }]);
+  D.sfx('laughtrack'); D.cut([-4, 8, 30], [-8, 5, 1], 34);
+  sc([leo, "Is it time to eat yet? I'll just taste the icing."], [mia, "No, Leo. Guests first."], [leo, 'But I AM a guest.']);
+  sc([mia, "You're a host. Hosts wait."], [leo, "That's the worst rule ever."], [dee, 'Okay, okay. Let me play the first song!']);
+  D.sfx('whoosh'); D.act(dee, 'cheer', 1.4); D.shout('Boom... tss... boom... tss...', 2.4, 'Dee');
+  D.actAll([mia, leo], 'dance', 5, { speed: 9 });
+  sc([mia, 'This is my favourite song!', { anim: 'dance' }], [leo, "You said that about the last one."], [mia, "They're all my favourite!", { anim: 'dance' }]);
+  D.cam([4, 8, 34], [0, 6, 0], 5, 'inOut');
+  sc([dee, 'What shall we do for the first game?'], [mia, 'Musical statues!'], [leo, "Pin the tail on the... what's the animal?"], [mia, "A donkey. I think. Or maybe a dinosaur."]);
+  D.sfx('tada'); sc([leo, 'A dinosaur! Dinosaurs are the best!', { anim: 'cheer' }]);
+  sc([dee, 'Can you imagine a real dinosaur at our party?'], [mia, 'It would be so big. It would eat all the cake.'], [leo, "Then we'd have to share. Maybe I'd like that."]);
+  sc([mia, 'Everyone is welcome at our party. Even the shy ones.', { face: 'smile' }]);
+  D.narrate("But what none of them knew was that someone far, far away could hear their music.");
+  D.sfx('sparkle');
 
-  // ---------- story ----------
-  tl.say('', 'Episode 3 · Rex Wants to Party', 0.4, 3.0);
-  tl.cut([0, 12, 46], [0, 6, 0], 0, 36).cam([0, 9, 36], [0, 6, -1], 0.05, 5.5, 'inOut');
-  tl.act(mia, 'dance', 0.5, 8.5, { speed: 8 }); tl.act(leo, 'dance', 0.5, 8.5, { speed: 9 }); tl.act(dee, 'dance', 0.5, 8.9, { speed: 7 });
-  say(mia, 'This is the BEST party ever!', 3.8, 2.8);
-  tl.walk(mia, -7, 8, 0.1, 0.01);
-  say(leo, 'Dee, play my favourite song!', 6.8, 2.4);
-  tl.sfx('cheer', 3.0);
-  // stomp...
-  for (const t of [9.2, 9.9, 10.6]) { tl.sfx('stomp', t, { vol: 0.5 + (t - 9.2) * 0.4 }); tl.shake(t, 0.45, 0.25 + (t - 9.2) * 0.3); }
-  tl.act(mia, 'wow', 9.2, 11.2); tl.act(leo, 'wow', 9.2, 11.2); tl.act(dee, 'wow', 9.2, 11.2);
-  tl.cam([-4, 8, 34], [-14, 8, -2], 9.0, 2.2, 'inOut');
-  tl.lookAt(mia, -30, 0, 9.4, 0.3); tl.lookAt(leo, -30, 0, 9.4, 0.3);
-  // Rex appears from the left
-  tl.walk(rex, -50, -1, 8.0, 0.01);
-  const stomps = []; for (let t = 9.2; t < 19.5; t += 0.75) stomps.push(t);
-  tl.act(rex, 'walk', 9.2, 19.8); tl.move(rex, { x: -22 }, 9.2, 4.5, 'linear');
-  tl.sfx('roar', 12.6); tl.act(rex, 'roar', 12.6, 14.0);
-  tl.shake(12.6, 1.4, 0.35);
-  tl.act(mia, 'scared', 12.7, 14.6); tl.act(leo, 'scared', 12.7, 14.6); tl.act(dee, 'scared', 12.7, 14.6);
-  tl.sfx('gasp', 12.7);
-  tl.cam([-8, 9, 32], [-16, 8, 0], 11.3, 2.4, 'inOut');
-  say(mia, 'AAAH! A DINOSAUR!', 13.0, 1.8);
-  // kids flee behind the trees on the right
-  tl.walk(mia, 24, -14, 14.2, 3.6, { run: true }); tl.walk(leo, 30, -10, 14.0, 4.2, { run: true });
-  tl.walk(dee, 6, -13, 14.3, 1.2, { run: true });
-  tl.move(rex, { x: -6 }, 13.7, 5.2, 'linear');
-  stomps.filter((t) => t > 13.5 && t < 19).forEach((t) => { tl.sfx('stomp', t, { vol: 0.6 }); tl.shake(t, 0.35, 0.2); });
-  stomps.filter((t) => t >= 11 && t <= 13.5).forEach((t) => tl.sfx('stomp', t, { vol: 0.55 }));
-  tl.cam([-2, 10, 36], [-6, 7, -1], 13.7, 5.4, 'inOut');
-  // Rex reaches the party and... sits down sadly
-  tl.act(rex, 'sad', 19.4, 32.5); tl.face(rex, 0.5, 19.0, 0.6);
-  tl.cam([8, 8, 30], [-4, 8, -1], 19.2, 2.5, 'inOut');
-  tl.step(tear, 'visible', false, 0).show(tear, 20.2);
-  tl.move(tear, { y: -1.8 }, 20.2, 1.6, 'in');
-  say(rex, '...Rawr? Can I come to your party?', 20.4, 3.0);
-  tl.sfx('whoosh', 23.2, { dur: 0.3 });
-  // Mia comes back
-  tl.walk(mia, 12, 8, 24.0, 3.0); tl.lookAt(mia, -6, 0, 27.2, 0.3);
-  tl.cam([14, 6, 22], [0, 7, 0], 24.5, 3.0, 'inOut');
-  say(mia, "Wait... he isn't scary. He's just shy!", 24.4, 3.2);
-  tl.walk(leo, 14, 10, 24.8, 2.8);
-  say(leo, 'Rex wants to dance!', 28.0, 1.8);
-  tl.walk(dee, 3, -6.6, 25.0, 3.0);
-  say(dee, "Then let's turn it UP!", 29.4, 2.0);
-  // party hat for Rex
-  tl.walk(mia, -2, 6, 29.4, 1.8);
-  hat.visible = false; tl.pop(hat, 31.2, 0.5, false); tl.sfx('ding', 31.2); tl.sfx('sparkle', 31.2);
-  say(mia, 'A party hat for you!', 30.2, 1.8);
-  tl.cam([4, 8, 28], [-4, 9, 0], 29.8, 2.4, 'inOut');
-  tl.hide(tear, 31.0);
-  // PARTY!
-  const conf = B.confetti({ origin: new THREE.Vector3(-2, 8, 2), spread: 12, up: 18, life: 5.5, seed: 21 }); scene.add(conf); conf.visible = false;
-  tl.fn(32.4, 6, (u, lt) => conf.userData.update(lt)); tl.sfx('tada', 32.4).sfx('cheer', 32.4);
-  tl.sky(0x9fd4ff, 0, 1).sky(0xffc9a0, 32.4, 8);
-  tl.act(rex, 'dance', 32.5, 52.5); tl.act(mia, 'dance', 32.6, 52.5, { speed: 9 }); tl.act(leo, 'dance', 32.6, 52.5, { speed: 10 }); tl.act(dee, 'dance', 32.6, 52.5, { speed: 8 });
-  tl.sfx('roar', 32.6, { vol: 0.5 });
-  balloons.forEach((b, i) => { tl.show(b, 32.4); tl.move(b, { y: 60 }, 32.6 + i * 0.25, 9, 'in'); });
-  tl.fn(32.4, 20, (u, lt) => balloons.forEach((b, i) => { if (lt > 0) b.rotation.z = Math.sin(lt * 1.5 + i) * 0.12; }));
-  tl.walk(mia, -9, 6, 32.5, 0.5); tl.walk(leo, 8, 8, 32.5, 0.5); tl.act(leo, 'dance', 0, 0);
-  tl.cam([14, 10, 34], [-3, 8, 0], 32.4, 5, 'inOut');
-  tl.cam([-16, 7, 30], [-3, 9, 0], 37.4, 6, 'inOut', 40);
-  say(rex, 'Best party EVER! Rawr!', 38.0, 2.6);
-  tl.cam([0, 14, 44], [-2, 9, 0], 43.4, 5, 'inOut', 36);
-  say(mia, 'Everyone is welcome at our party!', 45.0, 3.2);
-  const conf2 = B.confetti({ origin: new THREE.Vector3(-2, 8, 2), spread: 14, up: 20, life: 5.5, seed: 33 }); scene.add(conf2); conf2.visible = false;
-  tl.fn(48.4, 6, (u, lt) => conf2.userData.update(lt)); tl.sfx('tada', 48.4).sfx('cheer', 48.4);
-  tl.act(rex, 'roar', 48.4, 49.6); tl.sfx('roar', 48.4, { vol: 0.5 });
-  tl.cam([0, 10, 38], [-2, 9, 0], 48.4, 6, 'inOut');
-  tl.say('', 'The End', 54.0, 3.6);
+  // =====================================================  CH 2 — REX AT HOME
+  D.chapter('Chapter 1', 'A Lonely Dinosaur', 3.0);
+  D.music('lullaby'); D.place(valley); D.mood(GOLD); D.hide(dee); D.hide(mia); D.hide(leo);
+  D.enter(rex, -4, 4, 0.5, 0.2); const wSad1 = D.open(rex, 'sad');
+  D.wide([-4, 14, 64], [-8, 7, 0], { fov: 36, drift: 8, to: [-2, 12, 54] });
+  D.narrate("In a quiet valley, over the river and through the trees, lived a dinosaur named Rex.", { gap: 0.2 });
+  D.frame([rex], { dist: 40, lookH: 8, h: 8, side: 0.2 });
+  sc([rex, 'Rawr...', { anim: null }]);
+  D.shout("(Rex lived by himself. He liked it. Mostly.)", 3.2); D.sfx('sparkle');
+  sc([rex, "Another quiet morning. Another quiet afternoon.", { anim: null }], [rex, 'Another quiet... everything.', { anim: null }]);
+  D.sfx('sparkle'); D.cut([14, 9, 42], [-4, 8, 0], 36);
+  sc([rex, "Hmm. What's that sound?", { anim: null }]);
+  D.sfx('sparkle'); D.shout('...boom... tss... boom... tss...', 3.0, 'Far away');
+  D.act(rex, 'wow', 2.0); sc([rex, 'Is that... MUSIC?', { anim: 'roar', face: 'wow' }]);
+  D.sfx('roar'); D.shake(1.0, 0.3);
+  sc([rex, "It's coming from over the hills. Somebody is having a PARTY!"], [rex, "Oh, I would love to go to a party. But nobody invited me."]);
+  D.narrate("And that is when something floated in on the breeze.");
+  D.put(note, -8, 2, 0, 16); D.show(note); D.tl.move(note, { x: 0, y: 8, z: 4 }, D.t, 4.2, 'inOut'); D.tl.turn(note, { y: 6 }, D.t, 4.2, 'linear');
+  D.cut([-14, 10, 38], [-4, 10, 2], 34); D.sfx('whoosh', 0, { dur: 1.2 });
+  sc([rex, 'A balloon? A red balloon!', { anim: 'wow' }]);
+  D.tl.move(note, { x: -1, y: 6, z: 7 }, D.t - 0.4, 1.0, 'inOut');
+  sc([rex, "There's a little note tied to it. It says..."]);
+  D.shout('EVERYONE IS WELCOME!  Party in the meadow today.', 3.4, 'Note'); D.sfx('ding');
+  sc([rex, 'EVERYONE?! That includes me!', { anim: 'cheer', face: 'wow' }]);
+  D.act(rex, 'dance', 3.0, { speed: 8 }); sc([rex, "Do I have time to get ready? I don't know how to get ready!", { anim: 'dance' }]);
+  D.hide(note); D.sfx('pop'); D.act(rex, 'wow', 1.8);
+  sc([rex, 'I need a hat. Everybody wears a hat at a party.']);
+  D.show(hat); D.tl.pop(hat, D.t, 0.5, false); D.sfx('ding'); D.sfx('sparkle');
+  sc([rex, 'Look at that! I look fabulous!', { anim: 'cheer' }], [rex, "Now I need a present. A dinosaur doesn't arrive empty-clawed."]);
+  D.act(rex, 'wow', 1.6);
+  sc([rex, 'A flower! The prettiest in the valley.'], [rex, 'And... two flowers. Three! A bunch.'], [rex, "Oh no. I've squashed them with my claws."], [rex, "Never mind. It's the thought that counts."]);
+  D.close(wSad1); D.narrate('So off he went, bright hat, squashed flowers and all.');
+  D.sfx('stomp'); D.sfx('stomp', 0.75);
+
+  // =====================================================  CH 3 — PIP THE BIRD
+  D.chapter('Chapter 2', 'A Friend Called Pip', 2.8);
+  D.music('playful'); D.place(jungle); D.mood(DAY); D.hide(note);
+  D.enter(rex, -34, 8, Math.PI / 2, 0.2); D.act(rex, 'sad', 0.01);
+  D.enter(pip, 8, 9, -0.6, 0); D.show(pip);
+  D.wide([-16, 14, 58], [-6, 6, 4], { fov: 36, drift: 6, to: [-10, 11, 52] });
+  D.go(rex, -8, 7.5, 7.0); D.act(rex, 'walk', 7.0); stomp(8, 0.5);
+  D.narrate("The jungle path was wide, but Rex was wider.", { gap: 0.2 });
+  D.shout('Stomp. Stomp. Stomp.', 2.2, 'Rex');
+  D.cut([2, 8, 36], [6, 6, 8], 36);
+  D.act(pip, 'hop', 2.4); D.sfx('squeak'); D.shout('Tweet! Tweet tweet!', 2.0, 'Pip');
+  sc([pip, "Hey! You there! You're stepping on my worms!", { anim: null }]);
+  D.act(rex, 'scared', 1.8); sc([rex, 'Oh! Sorry! I did not see you down there.', { anim: 'scared' }]);
+  D.frame([rex, pip], { dist: 36, lookH: 6, h: 7, side: 0.1 });
+  sc([pip, "I'm Pip. I'm small, but I'm fierce."], [rex, "I'm Rex. I'm big, but I'm... not very fierce."], [pip, "You look pretty fierce to me. Look at those teeth!"]);
+  D.sfx('sparkle'); sc([rex, "They're for chewing leaves. And the occasional cupcake."], [pip, 'A cupcake! Why, that is the best reason for teeth.']);
+  D.act(pip, 'hop', 1.6); sc([pip, 'Where are you off to in such a nice hat?'], [rex, "A party! In the meadow! The balloon said everyone is welcome."], [pip, "Oh, I know that one. That's Mia's party! I live right next door."]);
+  sc([rex, "Do you think they'll like me? I'm quite... big."], [pip, "Big is just a way of being extra friendly. Come on, I'll show you."]);
+  D.tl.walk(pip, 26, 10, D.t, 2.0, { kind: 'hop' }); D.act(pip, 'fly', 2.0);
+  D.go(rex, 18, 8, 5.0); D.act(rex, 'walk', 5.0);
+  sc([rex, 'Wait for me, Pip!'], [pip, 'Tweet! Catch me if you can!']);
+
+  // =====================================================  CH 4 — THE BOUNCY MUSHROOMS
+  D.chapter('Chapter 3', 'The Bouncy Mushrooms', 2.8);
+  D.music('sneaky');
+  D.put(rex, -26, 8, Math.PI / 2); D.put(pip, -20, 9, 1.2, 0); D.cut([-8, 12, 50], [-8, 6, 8], 36);
+  D.go(rex, 4, 8, 7.0); D.act(rex, 'walk', 7.0); stomp(8, 0.5);
+  D.tl.walk(pip, 6, 9, D.t, 2.5, { kind: 'hop' }); D.act(pip, 'fly', 2.5);
+  D.narrate('Further along the path, Pip pointed at three big, bouncy mushrooms.', { gap: 0.2 });
+  sc([pip, "Don't step on those! They're very bouncy.", { anim: null }]);
+  D.act(rex, 'wow', 1.6); sc([rex, 'Bouncy? How bouncy?']);
+  sc([pip, 'Very. Last week a squirrel went all the way to the moon.'], [rex, 'To the moon?! And did he come back?'], [pip, "...Eventually. He had a very good story."]);
+  D.tl.walk(rex, 12, 8, D.t, 1.4); D.act(rex, 'walk', 1.4);
+  sc([rex, 'I will just walk around them. Very carefully. Left foot... right foot...']);
+  D.sfx('boing'); D.shake(0.8, 0.45); D.tl.move(rex, { y: 14 }, D.t, 1.0, 'out'); D.tl.move(rex, { y: 0.2 }, D.t + 1.0, 1.0, 'in'); D.act(rex, 'scared', 2.0);
+  D.shout('BOING!', 1.6, 'Mushroom'); D.sfx('boing', 0.8);
+  sc([rex, 'WHOAAAAAA!', { anim: null }]);
+  D.sfx('boing'); D.tl.move(rex, { y: 18, x: 22 }, D.t, 1.2, 'out'); D.tl.move(rex, { y: 0.2, x: 26 }, D.t + 1.2, 1.2, 'in'); D.act(rex, 'scared', 2.4);
+  sc([rex, 'Stop... bouncing... meeee!', { anim: null }], [pip, 'Land on the soft one!', { anim: null }]);
+  D.sfx('thud'); D.shake(0.7, 0.5); D.sfx('boing', 0.6);
+  sc([rex, "Ow. Ooh. I'm dizzy. I think I can see my house from here."], [pip, 'That was amazing! Do it again!']);
+  sc([rex, 'Absolutely not!', { face: 'laugh' }], [pip, "Okay, okay. But admit it. It was fun."], [rex, '...It was a little fun.', { face: 'wink' }]);
+  D.sfx('laughtrack'); sc([rex, 'Is the river far away?'], [pip, 'Just over this hill. Come on!']);
+
+  // =====================================================  CH 5 — THE RIVER
+  D.chapter('Chapter 4', 'The Wobbly Bridge', 2.8);
+  D.music('sneaky'); D.place(riverSet);
+  D.enter(rex, -52, 12, Math.PI / 2, 0.2); D.enter(pip, -44, 12, 1.4, 0); D.show(pip);
+  D.wide([-24, 16, 62], [-4, 5, 0], { fov: 36, drift: 6, to: [-14, 12, 54] });
+  D.go(rex, -26, 10, 6.0); D.act(rex, 'walk', 6.0); stomp(7, 0.5); D.tl.walk(pip, -20, 10, D.t, 4.5, { kind: 'hop' }); D.act(pip, 'fly', 4.5);
+  D.narrate('The next obstacle was a very wide river. And a very small bridge.', { gap: 0.2 });
+  D.frame([rex, pip], { dist: 38, lookH: 6, h: 7 });
+  sc([rex, 'Oh dear. That bridge is very narrow.'], [pip, "It's fine. It's strong. It's sturdy. It's... well, it's old."]);
+  sc([rex, 'How old?'], [pip, 'Older than me. And I am quite old. For a bird.'], [rex, "I'm not sure about this, Pip."], [pip, "Trust me. It's just a tiny bridge."]);
+  D.go(rex, -14, 10, 2.6); D.act(rex, 'walk', 2.6); D.wait(2.6);
+  sc([rex, 'Right foot... left foot... please hold...']);
+  D.cut([-6, 14, 34], [-4, 5, -2], 36);
+  D.go(rex, -4, -2, 4.0); D.act(rex, 'walk', 4.0); stomp(5, 0.6);
+  sc([pip, "See? It's fine! Keep going!"], [rex, "I'm doing it. I'm really doing it!"]);
+  D.sfx('creak'); D.shake(1.0, 0.25); D.shout('Creeeeak...', 2.0, 'Bridge');
+  sc([rex, 'Did you hear that?', { anim: 'scared' }], [pip, 'Hear what? Keep walking!']);
+  D.sfx('crash'); D.shake(0.8, 0.7);
+  const planks = brg.userData.planks; planks.forEach((p, i) => { if (Math.abs(p.position.x) < 8) { D.tl.move(p, { y: -3 }, D.t + i * 0.05, 1.2, 'in'); D.tl.turn(p, { z: 1.2 }, D.t + i * 0.05, 1.2, 'in'); } });
+  D.shout('CRACK! SNAP! SPLASH!', 2.2, 'Bridge');
+  D.act(rex, 'scared', 3.0); sc([rex, 'The bridge is breaking!', { anim: 'scared' }], [pip, "Don't panic! I'll think of something!", { anim: null }]);
+  D.act(pip, 'fly', 2.6); D.sfx('squeak');
+  sc([pip, "Hold on! Don't look down!"], [rex, "Everything is down! There's no up here!"], [pip, 'Look at your tail!']);
+  D.cut([-6, 10, 28], [-4, 4, -2], 34); D.sfx('whoosh');
+  sc([rex, 'My tail?'], [pip, 'Swing it across! Make it a bridge!'], [rex, "Oh! A tail bridge! That's an excellent idea!"]);
+  D.tl.turn(rex, { y: Math.PI / 2 }, D.t, 0.5, 'out'); D.tl.move(rex, { x: 14, z: -2 }, D.t, 3.0, 'inOut'); D.act(rex, 'walk', 3.0); stomp(4, 0.7);
+  D.shout('Wheeee! Wobble! Wobble!', 2.2, 'Rex'); D.sfx('boing');
+  D.act(rex, 'roar', 1.2); D.sfx('roar'); D.shake(1.0, 0.3);
+  sc([rex, 'I did it! I crossed the river!', { anim: 'cheer' }]);
+  D.cut([22, 8, 28], [14, 6, 0], 34);
+  sc([pip, "You were amazing, Rex. I mean it."], [rex, "Thank you, Pip. I couldn't have done it without you."], [pip, 'Of course you could. You just needed a little push.']);
+  sc([rex, 'You helped me. You know, you really are a good friend.'], [pip, "Aww. Don't make me cry. Birds can't cry. We just chirp."], [rex, "Then chirp, my friend. We're nearly there!"]);
+
+  // =====================================================  CH 6 — ARRIVAL
+  D.chapter('Chapter 5', "The Rex Who Came To Dinner", 3.0);
+  D.music('party'); D.place(meadow); D.mood(DAY);
+  D.enter(dee, 0, -6.6, 0, 0.3); D.enter(mia, -7, 8, 0.2, 0.3); D.enter(leo, 7, 7, -0.2, 0.3);
+  D.enter(rex, -56, -1, Math.PI / 2, 0.2); D.enter(pip, -52, -3, 1.4, 4); D.hide(pip);
+  D.wide([0, 12, 46], [0, 6, 0], { fov: 36 });
+  D.actAll([mia, leo, dee], 'dance', 8, { speed: 8 });
+  sc([mia, 'Everyone is having such a good time!', { anim: 'dance' }], [leo, 'And the cake is still safe!', { anim: 'dance' }], [dee, 'Okay, this next one is a banger.', { anim: 'dance' }]);
+  stomp(3, 0.4); D.sfx('stomp');
+  D.act(mia, 'wow', 2.0); D.act(leo, 'wow', 2.0); D.act(dee, 'wow', 2.0); D.tl.lookAt(mia, -30, 0, D.t, 0.3); D.tl.lookAt(leo, -30, 0, D.t, 0.3);
+  D.shake(0.5, 0.25); D.sfx('stomp'); sc([leo, 'Did you feel that?'], [mia, "Maybe it's the speakers."], [dee, "My speakers aren't that good."]);
+  D.sfx('stomp'); D.shake(0.5, 0.35);
+  D.tl.move(rex, { x: -22 }, D.t, 5.0, 'linear'); D.act(rex, 'walk', 5.0);
+  D.cam([-6, 9, 36], [-14, 8, 0], 4.0, 'inOut'); stomp(5, 0.7);
+  D.sfx('stomp'); sc([leo, 'The ground is shaking!', { anim: 'scared' }], [mia, "Something's coming! Something HUGE!", { anim: 'scared' }]);
+  D.shout('STOMP... STOMP... STOMP...', 2.4, 'Ground'); D.shake(2.0, 0.4);
+  D.act(rex, 'roar', 1.4); D.sfx('roar'); D.shake(1.4, 0.5);
+  D.cut([-4, 9, 34], [-14, 8, 0], 36);
+  sc([rex, "Rawr! Hello! I'm here for the party!", { anim: 'roar' }]);
+  D.actAll([mia, leo, dee], 'scared', 3.6); D.sfx('gasp');
+  D.shout('AAAAH!! A DINOSAUR!!', 2.2, 'Everyone');
+  D.tl.walk(mia, 24, -14, D.t, 3.6, { run: true }); D.tl.walk(leo, 30, -10, D.t - 0.2, 4.2, { run: true }); D.tl.walk(dee, 6, -13, D.t + 0.1, 1.2, { run: true });
+  D.shout('Run! Hide! Behind the trees!', 2.4, 'Leo');
+  D.tl.move(rex, { x: -6 }, D.t - 3, 5.0, 'linear'); stomp(5, 0.6);
+  D.cam([-2, 10, 36], [-6, 7, -1], 5.4, 'inOut');
+  sc([rex, 'Wait! Come back! I just wanted to say hello!', { anim: 'sad' }], [rex, "It's me. I'm a friend!"]);
+  const wSad2 = D.open(rex, 'sad');
+  D.shout('...silence...', 2.2);
+  sc([rex, "They ran away. Everybody runs away.", { anim: 'sad', face: 'sad' }]);
+
+  // =====================================================  CH 7 — SAD REX
+  D.chapter('Chapter 6', 'Not So Scary', 2.8);
+  D.music('sad'); D.mood({ sunInt: 1.8, hemi: 0.5 });
+  D.tl.face(rex, 0.5, D.t, 0.6); D.show(tear); D.tl.move(tear, { y: -1.8 }, D.t, 1.6, 'in');
+  D.frame([rex], { dist: 40, lookH: 8, h: 8, side: 0.2 });
+  sc([rex, "I knew it. I'm too big. I'm too loud. I'm too... everything.", { anim: null }]);
+  sc([rex, "Maybe I should just go home.", { anim: null }], [rex, "At least it's quiet there."]);
+  D.hide(pip); D.enter(pip, -3, 9, 0.6, 0); D.act(pip, 'hop', 2);
+  sc([pip, 'Rex? Rex, are you crying?'], [rex, "No. I'm just... sweating. From the walk."]);
+  sc([pip, "They didn't mean it. They were just surprised."], [rex, "It's the same thing."], [pip, "Not at all. Surprised people come back."]);
+  D.tl.walk(mia, 4, 9, D.t + 1.0, 3.2); D.tl.lookAt(mia, -6, 0, D.t + 4.2, 0.3);
+  D.cam([12, 6, 24], [0, 7, 0], 3.0, 'inOut');
+  D.shout('(a very small footstep behind the tree...)', 2.8);
+  D.show(mia); D.put(mia, 14, 6, -2.3); D.tl.walk(mia, 7, 8, D.t, 3.0);
+  D.tl.walk(leo, 12, 10, D.t + 0.4, 2.8); D.tl.walk(dee, 3, -6.6, D.t + 0.6, 3.0);
+  sc([mia, "Wait. He isn't scary. Look at his face."], [leo, "He's... crying?"], [dee, 'Dinosaurs can cry?']);
+  D.cut([14, 7, 22], [-2, 7, 0], 34); D.tl.lookAt(mia, -4, 0, D.t, 0.3);
+  sc([mia, 'Excuse me? Sir? Are you all right?'], [rex, "I'm so sorry I scared you. I came for the party."], [rex, 'The balloon said everyone is welcome.']);
+  sc([mia, "That was our balloon. We lost it this morning!"], [leo, "It really said 'everyone'? Even dinosaurs?"], [mia, "Of course. I wrote it myself."]);
+  sc([rex, 'So... can I stay?'], [mia, "We would love that. Wouldn't we, Leo?"], [leo, 'Yes. Definitely. I only screamed a little bit.']);
+  D.sfx('laughtrack'); sc([dee, 'I screamed a lot, but that is okay.', { face: 'laugh' }]);
+  D.sfx('sparkle'); D.hide(tear);
+  sc([mia, "I'm Mia. This is Leo. That's Dee, our DJ."], [rex, "I'm Rex. This is Pip, my friend."], [pip, 'Tweet! Nice to meet you all!']);
+  D.sfx('ding'); sc([mia, "Rex, that's a wonderful hat!"], [rex, "Thank you! I made it myself. It's a little tilted."]);
+  D.shout('(Mia fixes the hat. It is no longer tilted.)', 2.6); D.sfx('click');
+
+  // =====================================================  CH 8 — PARTY TIME
+  D.chapter('Chapter 7', 'The Biggest Party Ever', 2.8);
+  D.close(wSad2); D.music('party'); const wDance = D.open(rex, 'dance', { speed: 8 });
+  const cf = conf(-2, 8, 2, 21); D.fn(6, (u, lt) => cf.userData.update(lt)); D.sfx('tada'); D.sfx('cheer');
+  balloons.forEach((b, i) => { D.tl.show(b, D.t); D.tl.move(b, { y: 56 }, D.t + 0.2 + i * 0.25, 10, 'in'); });
+  D.cut([14, 10, 34], [-3, 8, 0], 36); D.cam([-16, 7, 30], [-3, 9, 0], 6, 'inOut', 40);
+  D.actAll([mia, leo, dee], 'dance', 16, { speed: 9 });
+  sc([dee, "Okay everyone! Let's turn it UP!", { anim: 'cheer' }], [mia, 'Rex! Do you know how to dance?'], [rex, "I've never danced with anybody before!", { anim: 'dance' }]);
+  sc([leo, "It's easy. Just wiggle. Like this!", { anim: 'dance' }], [rex, 'Wiggle? I can wiggle!', { anim: 'dance' }], [mia, "You're a natural, Rex!", { anim: 'dance' }]);
+  D.sfx('roar'); sc([rex, 'Rawr! This is the BEST party ever!', { anim: 'roar' }]);
+  D.narrate('So the games began.');
+  D.music('playful');
+  sc([dee, "Okay. Game one: musical statues. When the music stops, freeze!"], [leo, "That's my specialty. I'm very good at standing still."], [mia, "Leo. You couldn't stand still in the queue for cake."]);
+  D.shout('♪ ♪ ♪ ♪ ♪', 2.0, 'Music'); D.sfx('beep'); D.actAll([rex, mia, leo], 'dance', 3.6, { speed: 9 });
+  D.shout('Stop!', 1.8, 'Dee'); D.sfx('beep'); D.tl.act(mia, 'cheer', D.t, D.t + 3); D.tl.act(leo, 'wow', D.t, D.t + 3);
+  sc([dee, 'Rex. Your tail is still moving.'], [rex, "Oops! It has a mind of its own."], [dee, "That's cheating!", { face: 'laugh' }]);
+  D.sfx('laughtrack'); sc([mia, "He's out! Sorry, Rex."], [rex, "That's fine. I'll be the judge instead."]);
+  D.act(rex, 'cheer', 2); sc([rex, "Mia wins! Er... because she is the prettiest statue."], [mia, 'Thank you. I accept.', { face: 'wink' }]);
+  D.music('party'); sc([dee, 'Game two: the dance-off! Mia versus Leo!']);
+  D.actAll([mia], 'dance', 6, { speed: 11 }); D.shout('♪ Mia spins and twirls. ♪', 2.6, 'Dee'); D.sfx('sparkle'); D.sfx('cheer');
+  D.actAll([leo], 'dance', 6, { speed: 12 }); D.shout('♪ Leo does the worm. Sort of. ♪', 2.8, 'Dee'); D.sfx('boing');
+  D.act(rex, 'dance', 6, { speed: 14 }); D.shout("♪ And Rex... Rex stomps. ♪", 2.4, 'Dee'); D.shake(1.2, 0.3); D.sfx('stomp'); D.sfx('stomp', 0.4);
+  sc([dee, 'The winner is... EVERYONE!', { anim: 'cheer' }], [mia, 'Everyone gets a medal. Made of chocolate.'], [leo, "Is it a big medal?"], [mia, "It's a very small medal, Leo."]);
+  D.sfx('laughtrack'); D.music('sneaky');
+  sc([leo, "It's cake time!", { anim: 'cheer' }], [mia, 'Everybody get a plate!']);
+  D.close(wDance); D.go(rex, -14, 2, 2.4); D.act(rex, 'walk', 2.4);
+  D.cut([-6, 10, 30], [-14, 6, 0], 36); sc([rex, 'Careful with the cake...']);
+  D.tl.turn(rex, { y: -1.2 }, D.t, 0.3); D.sfx('whoosh'); D.shake(0.5, 0.2);
+  sc([rex, 'I just need to turn around... excuse me...', { anim: null }]);
+  D.sfx('thud'); D.shake(0.8, 0.5); D.tl.move(cakeB, { y: 9, x: 1 }, D.t, 0.8, 'out'); D.tl.move(cakeB, { y: 3.4, x: -1, z: 6 }, D.t + 0.8, 0.8, 'in');
+  D.shout('Wobble... wobble... SPLAT!', 2.2, 'Cake'); D.sfx('crash');
+  D.actAll([mia, leo, dee], 'wow', 2.4);
+  sc([rex, 'Oh no! I swished my tail! The cake!', { anim: 'scared' }], [leo, 'The CAKE!'], [mia, "It's okay. It's okay. It landed... on Leo."]);
+  D.act(leo, 'laugh', 2); sc([leo, "I'm wearing the cake! I'm a cake! Best day ever!", { face: 'laugh' }]);
+  D.sfx('laughtrack'); sc([dee, 'Rex. You owe him a cake.'], [rex, "I'll bake him one. A giant one. With dinosaur sprinkles."], [leo, 'Can it have a million sprinkles?'], [rex, 'It can have two million.']);
+
+  // =====================================================  CH 9 — SUNSET
+  D.chapter('Chapter 8', 'Golden Hour', 2.8);
+  D.music('lullaby'); D.mood(GOLD, 6);
+  D.frame([mia, leo, dee, rex], { dist: 40, lookH: 7, h: 9 });
+  D.tl.walk(mia, -4, 10, D.t, 2.0); D.tl.walk(leo, 6, 10, D.t, 2.0); D.tl.walk(dee, 12, 8, D.t, 2.0); D.tl.walk(rex, -16, 6, D.t, 2.4);
+  D.narrate("As the sun set, the friends sat together and watched the sky change colour.", { gap: 0.2 });
+  sc([mia, "Rex, thank you for coming. We couldn't have asked for a better guest."], [rex, "Thank you for letting me. I've never had a party before."], [leo, 'You will come again next year, right?']);
+  sc([rex, "I'd love to. And you should all visit my valley!"], [rex, "It's very quiet. But with you there, it would be loud."], [dee, "Loud is my favourite kind of quiet."]);
+  D.hide(pip); D.enter(pip, -8, 12, 0.4, 0); D.act(pip, 'hop', 2.0);
+  sc([pip, "Don't forget me! I want to visit too!"], [rex, "Of course, Pip. You're the reason I'm here."], [pip, 'Aww. Stop it. I might chirp.']);
+  sc([mia, "Rex, I have an idea. Why don't you live here, in the meadow?"], [rex, "Really? Me? Live next to all of you?"], [leo, 'Then every day would be a party!']);
+  sc([rex, "I would like that. I would like that very much.", { face: 'smile' }]);
+  D.sfx('sparkle'); D.act(rex, 'roar', 1.6); D.sfx('roar'); D.shake(1.0, 0.2);
+  sc([mia, 'Is he roaring? Is that a happy roar?'], [rex, 'Yes! Rawr means... thank you, friends!']);
+  const cf2 = conf(-2, 8, 2, 33); D.fn(6, (u, lt) => cf2.userData.update(lt)); D.sfx('tada'); D.sfx('cheer');
+  D.cam([0, 14, 44], [-2, 9, 0], 6, 'inOut', 36);
+  D.narrate("And from that day on, the meadow had the biggest, loudest, friendliest party in the world.");
+  D.chapter('The End', 'Thanks for watching!', 4.0);
+  D.music(null); D.end(0.5);
 }

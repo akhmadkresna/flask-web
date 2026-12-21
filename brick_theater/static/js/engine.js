@@ -17,7 +17,7 @@ const idOf = (o) => { if (!ids.has(o)) ids.set(o, ++idN); return ids.get(o); };
 export class Timeline {
   constructor() {
     this.groups = new Map(); this.steps = new Map(); this.fns = []; this.events = []; this.captions = []; this.actors = [];
-    this.voices = {}; this.shakes = []; this.duration = 60; this.music = null; this.title = '';
+    this.voices = {}; this.shakes = []; this.duration = 60; this.musicTracks = []; this.title = '';
     this.camPos = new THREE.Vector3(0, 12, 40); this.camLook = new THREE.Vector3(0, 4, 0); this.camFov = { v: 35 };
     this.bg = { color: new THREE.Color(0x9fd4ff) }; // scene background/fog colour, tweenable
     this.bgKeys = [];
@@ -103,6 +103,23 @@ export class Timeline {
       this.bg.color.copy(c);
     }
   }
+  // music can change per chapter: musicAt(t, config) — null config = silence
+  musicAt(t, cfg) { this.musicTracks.push({ t, cfg }); return this; }
+  musicFor(t) { let m = null; for (const k of this.musicTracks) if (k.t <= t) m = k; return m; }
+  // Pacing report: captions must be readable (chars/sec) and never leave a long caption-free gap.
+  pacing({ maxCps = 14, maxGap = 4.5 } = {}) {
+    const caps = [...this.captions].sort((a, b) => a.start - b.start), issues = [];
+    let cover = 0, chars = 0, worstGap = 0, secs = 0;
+    for (const c of caps) {
+      const d = c.end - c.start, cps = c.text.length / d; chars += c.text.length; secs += d;
+      if (cps > maxCps) issues.push({ type: 'too-fast', at: +c.start.toFixed(1), cps: +cps.toFixed(1), text: c.text });
+      if (c.start < cover - 0.01) issues.push({ type: 'overlap', at: +c.start.toFixed(1), text: c.text });
+      if (c.start - cover > maxGap) issues.push({ type: 'gap', from: +cover.toFixed(1), to: +c.start.toFixed(1), len: +(c.start - cover).toFixed(1) });
+      worstGap = Math.max(worstGap, c.start - cover); cover = Math.max(cover, c.end);
+    }
+    if (this.duration - cover > maxGap) issues.push({ type: 'gap', from: +cover.toFixed(1), to: +this.duration.toFixed(1), len: +(this.duration - cover).toFixed(1) });
+    return { duration: +this.duration.toFixed(1), captions: caps.length, avgCps: +(chars / secs).toFixed(1), worstGap: +worstGap.toFixed(1), issues };
+  }
   caption(t) { return this.captions.find((c) => t >= c.start && t < c.end) || null; }
   shakeAt(t) { let a = 0; for (const s of this.shakes) if (t >= s.start && t < s.end) { const u = (t - s.start) / (s.end - s.start); a = Math.max(a, s.amp * (1 - u)); } return a; }
 }
@@ -153,7 +170,7 @@ export class Player extends EventTarget {
       const prev = this.t; this.t = Math.min(this.duration, this.t + dt);
       for (const e of this.tl.events) if (e.t > prev && e.t <= this.t) this.sound.sfx(e.name, e.o);
       if (this.t >= this.duration) { this.playing = false; this.sound.stopMusic(); this.dispatchEvent(new Event('ended')); this.dispatchEvent(new Event('state')); }
-      this.dispatchEvent(new Event('time'));
+      this._syncMusic(false); this.dispatchEvent(new Event('time'));
     }
     if (this.playing || this._dirty || this.alwaysRender) {
       this._dirty = false; this.tl.apply(this.t); this.stage.render(this.tl, this.t); this.afterRender?.(this.tl.caption(this.t), this.t);
@@ -162,12 +179,17 @@ export class Player extends EventTarget {
   render() { this._dirty = true; }
   play() {
     if (this.t >= this.duration - 0.01) this.t = 0;
-    this.sound.init(); this.playing = true; this._last = performance.now();
-    if (this.tl.music) this.sound.playMusic(this.tl.music, Math.round(this.t * this.tl.music.bpm / 30));
+    this.sound.init(); this.playing = true; this._last = performance.now(); this._syncMusic(true);
     this.dispatchEvent(new Event('state'));
+  }
+  _syncMusic(force) {
+    const seg = this.tl.musicFor(this.t);
+    if (!force && seg === this._seg) return;
+    this._seg = seg;
+    if (seg?.cfg) this.sound.playMusic(seg.cfg, Math.round((this.t - seg.t) * seg.cfg.bpm / 30)); else this.sound.stopMusic();
   }
   pause() { this.playing = false; this.sound.stopMusic(); this.dispatchEvent(new Event('state')); }
   toggle() { this.playing ? this.pause() : this.play(); }
-  seek(t) { this.t = Math.max(0, Math.min(this.duration, t)); this._dirty = true; if (this.playing && this.tl.music) this.sound.playMusic(this.tl.music, Math.round(this.t * this.tl.music.bpm / 30)); this.dispatchEvent(new Event('time')); }
+  seek(t) { this.t = Math.max(0, Math.min(this.duration, t)); this._dirty = true; if (this.playing) this._syncMusic(true); this.dispatchEvent(new Event('time')); }
   restart() { this.seek(0); }
 }

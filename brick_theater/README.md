@@ -6,9 +6,13 @@ episode sound and your laughing into one video you can keep, download, or watch 
 
 | | |
 |---|---|
-| **Ep 1** 🍕 Pizza Pete and the Runaway Pizza | a chef, a giant pizza and a very bad rolling problem |
-| **Ep 2** 🚀 Zoe, Comet and the Missing Star Brick | astronaut + dog + a lost alien on the Moon |
-| **Ep 3** 🦖 Rex Wants to Party | a huge dinosaur crashes a party (he's just shy) |
+| **Ep 1** 🍕 Pizza Pete and the Runaway Pizza (~15 min) | a chef, a giant pizza, a garden, a cheese king and a very bad rolling problem |
+| **Ep 2** 🚀 Zoe, Comet and the Missing Star Brick (~19 min) | astronaut + dog build a rocket, cross space and help a lost alien on the Moon |
+| **Ep 3** 🦖 Rex Wants to Party (~16 min) | a huge dinosaur crosses the jungle to a party (he's just shy) |
+
+Every episode is **over 10 minutes**, split into chapters in several locations. Captions stay on screen
+long enough to read (about 12 characters a second) with no long silent gaps, and the webcam bubble is a
+rounded square.
 
 ## Run it
 
@@ -62,6 +66,9 @@ brick_theater/
     bricks.js             brick/plate/minifig/dog/T‑rex/rocket/pizza… toolkit (glossy plastic look)
     engine.js             Timeline (seekable keyframes), Stage (lights/shadows/camera), Player
     audio.js              synthesized sound effects + music (no audio files)
+    music.js              music presets (playful, space, chase, lullaby…) switched per chapter
+    director.js           script-style authoring: the cursor times every caption for you
+    props.js              sets & props (kitchen, market, cockpit, cave, bridge, river…)
     recorder.js           episode + webcam bubble + captions + mic → MediaRecorder video
     watch.js              the watch page: controls, countdown, review/save
     episodes/<slug>.js    one file per episode
@@ -72,7 +79,20 @@ brick_theater/
 ### Adding an episode
 
 1. Copy `static/js/episodes/dino-party.js` to `static/js/episodes/<new-slug>.js` and edit it.
-   An episode exports `build(stage, tl)`; you place bricks and characters, then script them:
+   An episode exports `build(stage, tl)`. The easiest way to write a long one is the **Director**:
+   a cursor (`D.t`) moves forward as lines are spoken, so each caption gets the time it needs.
+
+   ```js
+   const D = new Director(stage, tl);
+   D.music('playful'); D.place(kitchenGroup);       // chapter music + switch location
+   D.chapter('Chapter 1', 'Kneading Time');         // title card
+   D.say(pete, 'First, the dough!');                // caption + talking pose, auto-timed
+   D.go(max, 4, 6, 2.0);                            // walk without waiting
+   D.frame([pete, max]);                            // camera shot
+   D.end();                                         // sets the episode length
+   ```
+
+   Or script by absolute time with the lower-level `tl` calls:
 
    ```js
    tl.walk(pete, -18, 3, 1.2, 2.6);              // walk to x,z starting at 1.2s for 2.6s
@@ -89,7 +109,9 @@ brick_theater/
 
 Dev extras: `BRICK_DEV=1 python app.py` adds a hidden `/watch/_lab` page showing every character;
 `node tools/shoot.mjs <slug> 5,12,30 outdir` screenshots an episode at those seconds;
-`node tools/e2e.mjs` runs the whole watch → record → save → delete flow with a fake webcam.
+`node tools/e2e.mjs` runs the whole watch → record → save → delete flow with a fake webcam;
+`node tools/pacing.mjs` checks every episode is ≥ 10 minutes, captions are readable (≤ 14 chars/s,
+never overlapping) and there is no silent gap over 4.5 s (exits non-zero if not).
 
 ## Notes
 
