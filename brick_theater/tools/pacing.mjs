@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const MIN = +(process.env.MIN || 600), BASE = process.env.BASE || 'http://127.0.0.1:5050';
-const slugs = process.argv.length > 2 ? process.argv.slice(2) : ['runaway-pizza', 'rocket-pup', 'dino-party'];
+const slugs = process.argv.length > 2 ? process.argv.slice(2) : ['runaway-pizza', 'rocket-pup', 'dino-party', 'new-year'];
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 let bad = 0;
 for (const slug of slugs) {

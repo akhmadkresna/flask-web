@@ -71,6 +71,12 @@ export class Sound {
       case 'laughtrack': for (let i = 0; i < 6; i++) this.tone('triangle', 520 + (i % 2) * 90, 380 + (i % 2) * 70, 0.12, 0.2 * v, i * 0.14); break;
       case 'rumble': this.noiseBurst(o.dur || 2, 0.45 * v, 200, 60, 0, 0.7, 'lowpass'); break;
       case 'rocket': this.noiseBurst(o.dur || 3, 0.5 * v, 500, 140, 0, 0.5, 'lowpass'); break;
+      case 'boom': this.tone('sine', 160, 34, 0.7, 0.9 * v); this.noiseBurst(0.6, 0.45 * v, 2200, 180, 0, 0.6, 'lowpass'); break;
+      case 'whistle': this.tone('sine', 520, 2600, 0.75, 0.16 * v); break;
+      case 'crackle': for (let i = 0; i < 9; i++) this.noiseBurst(0.05, 0.22 * v, 5200, 3000, i * 0.07 + (i % 3) * 0.02, 1, 'highpass'); break;
+      case 'tick': this.tone('square', 1500, 1100, 0.04, 0.12 * v); break;
+      case 'squeak': this.tone('sine', 1500, 2300, 0.09, 0.18 * v); this.tone('sine', 1900, 2600, 0.07, 0.14 * v, 0.1); break;
+      case 'creak': this.tone('sawtooth', 140, 190, 0.5, 0.12 * v); this.tone('sawtooth', 190, 120, 0.4, 0.1 * v, 0.3); break;
       case 'cheer': for (let i = 0; i < 5; i++) { this.noiseBurst(0.5, 0.18 * v, 1500 + i * 200, 900, i * 0.05, 2); this.tone('triangle', 500 + i * 60, 700 + i * 60, 0.4, 0.1 * v, i * 0.04); } break;
     }
   }

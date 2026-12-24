@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:5050';
-const slugs = process.argv.length > 2 ? process.argv.slice(2) : ['runaway-pizza', 'rocket-pup', 'dino-party'];
+const slugs = process.argv.length > 2 ? process.argv.slice(2) : ['runaway-pizza', 'rocket-pup', 'dino-party', 'new-year'];
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 const count = (list) => list.reduce((m, r) => { r.issues.forEach((i) => (m[i.type] = (m[i.type] || 0) + 1)); return m; }, {});
 const out = {}; let left = 0;

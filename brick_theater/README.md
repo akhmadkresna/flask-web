@@ -9,6 +9,7 @@ episode sound and your laughing into one video you can keep, download, or watch 
 | **Ep 1** 🍕 Pizza Pete and the Runaway Pizza (~15 min) | a chef, a giant pizza, a garden, a cheese king and a very bad rolling problem |
 | **Ep 2** 🚀 Zoe, Comet and the Missing Star Brick (~19 min) | astronaut + dog build a rocket, cross space and help a lost alien on the Moon |
 | **Ep 3** 🦖 Rex Wants to Party (~16 min) | a huge dinosaur crosses the jungle to a party (he's just shy) |
+| **Ep 4** 🎆 The Great New Year Countdown (~20 min) | the Big Clock stops three hours before midnight; two kids, a dog and a snowman's missing belly button save the fireworks |
 
 Every episode is **over 10 minutes**, split into chapters in several locations. Captions stay on screen
 long enough to read (about 12 characters a second) with no long silent gaps, and the webcam bubble is a

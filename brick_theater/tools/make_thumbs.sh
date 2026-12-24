@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TMP=$(mktemp -d)
-declare -A POSTER=( [runaway-pizza]=676 [rocket-pup]=380 [dino-party]=590 )   # seconds into each episode
+declare -A POSTER=( [runaway-pizza]=676 [rocket-pup]=380 [dino-party]=590 [new-year]=1139 )   # seconds into each episode
 for slug in "${!POSTER[@]}"; do
   NOCAP=1 node tools/shoot.mjs "$slug" "${POSTER[$slug]}" "$TMP" >/dev/null
   python3 - "$TMP" "$slug" <<'PY'

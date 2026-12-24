@@ -28,6 +28,15 @@ EPISODES = [
         "color": "#2a9d4a",
         "emoji": "🦖",
     },
+    {
+        "slug": "new-year",
+        "number": 4,
+        "title": "The Great New Year Countdown",
+        "blurb": "The Big Clock stops three hours before midnight. Can Otto and Ruby save the fireworks?",
+        "length": "19:54",
+        "color": "#5b3fb5",
+        "emoji": "🎆",
+    },
 ]
 BY_SLUG = {e["slug"]: e for e in EPISODES}
 

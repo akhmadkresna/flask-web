@@ -55,7 +55,7 @@ function view(ctx, b) {
   const ix = Math.max(0, Math.min(maxx, 1) - Math.max(minx, -1)), iy = Math.max(0, Math.min(maxy, 1) - Math.max(miny, -1));
   const area = (maxx - minx) * (maxy - miny) || 1e-6;
   const c = b.getCenter(new THREE.Vector3()), headP = new THREE.Vector3(c.x, b.min.y + (b.max.y - b.min.y) * 0.82, c.z);
-  return { behind: false, frac: (ix * iy) / area, h: (maxy - miny) / 2, head: headP.clone().project(cam), headP, centre: c.clone().project(cam), x0: minx, x1: maxx, y0: miny, y1: maxy };
+  return { behind: false, cover: (ix * iy) / 4, frac: (ix * iy) / area, h: (maxy - miny) / 2, head: headP.clone().project(cam), headP, centre: c.clone().project(cam), x0: minx, x1: maxx, y0: miny, y1: maxy };
 }
 // head comfortably on screen (the caption box covers the bottom ~25%)
 const headOk = (v) => v && !v.behind && Math.abs(v.head.x) < 0.88 && v.head.y > -0.45 && v.head.y < 0.8 && v.frac > 0.6;
@@ -72,6 +72,18 @@ function occluded(ctx, from, to, own) {
   ctx.ray.set(from, d.normalize()); ctx.ray.near = 0.2; ctx.ray.far = dist - 0.6;
   const hits = ctx.ray.intersectObjects(ctx.meshes, false);
   for (const h of hits) { let o = h.object, mine = false; for (; o; o = o.parent) if (own.includes(o)) { mine = true; break; } if (!mine) return h.object; }
+  return null;
+}
+// someone standing right next to the lens, filling a good part of the frame (not meant to be in the shot)
+function intruder(ctx, camPos, speaker, own) {
+  const sb = boxOf(speaker); if (sb.isEmpty()) return null;
+  const ds = camPos.distanceTo(sb.getCenter(new THREE.Vector3()));
+  for (const o of ctx.actors()) {
+    if (o === speaker || own.includes(o)) continue;
+    const b = boxOf(o); if (b.isEmpty()) continue;
+    if (camPos.distanceTo(b.getCenter(new THREE.Vector3())) >= Math.max(9, 0.5 * ds)) continue;
+    const v = view(ctx, b); if (v && !v.behind && v.cover > 0.07 && v.h > 0.3) return o;
+  }
   return null;
 }
 // the cast member (if any) that a blocking mesh belongs to
@@ -110,9 +122,11 @@ function inspect(ctx, c, ts, prevWho) {
       if (!headOk(v)) issues.push({ type: 'speaker-offscreen' });
       else {
         if (v.h < 0.13) issues.push({ type: 'speaker-tiny', h: +v.h.toFixed(2) });
+        if (v.h > (b.max.y - b.min.y > 12 ? 1.2 : 0.92)) issues.push({ type: 'speaker-too-big', h: +v.h.toFixed(2) });
         const blk = occluded(ctx, ctx.cam.position, v.headP, [actor]) || occluded(ctx, ctx.cam.position, b.getCenter(new THREE.Vector3()), [actor]);
         if (blk) { issues.push({ type: 'speaker-hidden', by: describe(blk) }); info.blocker = ownerActor(ctx, blk); }
       }
+      const intr = intruder(ctx, ctx.cam.position, actor, []); if (intr) issues.push({ type: 'foreground-intruder', who: intr.name });
       const fwd = new THREE.Vector3(Math.sin(actor.rotation.y), 0, Math.cos(actor.rotation.y));
       const toCam = ctx.cam.position.clone().sub(actor.position).setY(0).normalize();
       const dot = fwd.dot(toCam); info.dot = dot;
@@ -160,7 +174,13 @@ function fixSidestep(ctx, c, ts, at, res, log) {
   if (a.userData.windows?.some((w) => w.type === 'sit' && w.start <= ts && ts < w.end)) return false;
   const toA = a.position.clone().sub(ctx.cam.position).setY(0).normalize(), right = new THREE.Vector3(-toA.z, 0, toA.x);
   const side = Math.sign(a.position.clone().sub(blk.position).dot(right)) || 1;
-  ctx.tl.move(a, { x: a.position.x + right.x * side * 3.4, z: a.position.z + right.z * side * 3.4 }, Math.max(0, at - 0.35), 0.3, 'out');
+  const ra = radius(a); let dest = null;
+  for (const [sd, dist] of [[side, 3.4], [-side, 3.4], [side, 5], [-side, 5]]) {   // first spot that is not on top of someone else
+    const x = a.position.x + right.x * sd * dist, z = a.position.z + right.z * sd * dist;
+    if (ctx.actors().every((o) => o === a || Math.abs(o.position.y - a.position.y) > 3 || Math.hypot(o.position.x - x, o.position.z - z) > ra + radius(o) + 0.6)) { dest = { x, z }; break; }
+  }
+  if (!dest) return false;
+  ctx.tl.move(a, dest, Math.max(0, at - 0.35), 0.3, 'out');
   log.push({ t: +c.start.toFixed(1), kind: 'sidestep', who: a.name, from: blk.name }); return true;
 }
 function fixFacing(ctx, c, ts, at, res, log) {
@@ -207,7 +227,7 @@ function candidateShots(ctx, targets, speaker) {
   return out;
 }
 function fixCamera(ctx, c, ts, at, res, log) {
-  const wantsCam = res.issues.some((i) => ['speaker-offscreen', 'speaker-tiny', 'speaker-hidden', 'subject-offscreen', 'back-to-camera'].includes(i.type)); if (!wantsCam) return false;
+  const wantsCam = res.issues.some((i) => ['speaker-offscreen', 'speaker-tiny', 'speaker-hidden', 'subject-offscreen', 'back-to-camera', 'foreground-intruder', 'speaker-too-big'].includes(i.type)); if (!wantsCam) return false;
   const a = res.info.actor, targets = [];
   if (a) targets.push({ obj: a });
   for (const s of res.info.subjects) targets.push({ obj: s.obj });
@@ -218,6 +238,7 @@ function fixCamera(ctx, c, ts, at, res, log) {
   for (const sh of shots) {
     if (Math.abs(sh.pos.x) > 110 || Math.abs(sh.pos.z) > 110 || sh.pos.y > 60) { no('range'); continue; }
     ctx.setCam(sh.pos, sh.look, 34); let score = 0, bad = false;
+    if (a && intruder(ctx, sh.pos, a, use.flatMap((t) => [].concat(t.obj)))) { no('intruder'); continue; }
     for (const t of use) {
       const b = boxOf(t.obj), v = view(ctx, b); if (!v) continue;
       const isSp = a && t.obj === a;
