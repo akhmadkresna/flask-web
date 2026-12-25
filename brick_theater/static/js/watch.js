@@ -14,7 +14,9 @@ function showError(html) { $('loading').hidden = true; $('bigplay').hidden = tru
 // ---------- boot ----------
 try {
   const mod = await import(`./episodes/${slug}.js`);
-  stage = new Stage(canvas); tl = new Timeline(); mod.build(stage, tl);
+  stage = new Stage(canvas); tl = new Timeline();
+  try { tl.baked = (await import(`./episodes/${slug}.baked.js`)).default; } catch { /* none yet: the episode audits itself */ }
+  mod.build(stage, tl);
   player = new Player(stage, tl, sound);
 } catch (e) {
   console.error(e);

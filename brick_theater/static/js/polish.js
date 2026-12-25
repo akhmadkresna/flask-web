@@ -261,9 +261,37 @@ function fixCamera(ctx, c, ts, at, res, log) {
   return true;
 }
 
+// ---- baking: the repairs below are slow on a phone (hundreds of shot checks), so they can be recorded once on a
+// fast machine (tools/bake.mjs) and replayed on load.  A signature of the script guards against stale data.
+export function polishSig(tl) {
+  let h = 2166136261; const feed = (s) => { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } };
+  for (const c of [...tl.captions].sort((a, b) => a.start - b.start || (a.text < b.text ? -1 : 1))) feed(`${c.who}|${c.text}|${c.start.toFixed(2)}|${c.end.toFixed(2)};`);
+  feed(`D${tl.duration.toFixed(2)}A${tl.actors.map((a) => a.name).join(',')}`);
+  return (h >>> 0).toString(36);
+}
+const r4 = (n) => n;   // exact: the repairs sit right at the audit thresholds, so rounding would undo some of them
+// an actor is named 'Pip', or 'Crowd#2' (third actor called Crowd) when several share a name
+const refOf = (tl, o) => { const same = tl.actors.filter((a) => a.name === o.name), i = same.indexOf(o); if (!o.name || i < 0) throw new Error('polish: not a named actor: ' + o.name); return same.length === 1 ? o.name : `${o.name}#${i}`; };
+const actorByRef = (tl, ref) => { const [n, i] = ref.split('#'); const same = tl.actors.filter((a) => a.name === n); return same[i === undefined ? 0 : +i]; };
+export function applyBaked(tl, data) {
+  for (const op of data.ops) {
+    const a = op[0] === 'c' ? null : actorByRef(tl, op[1]); if (!a && op[0] !== 'c') throw new Error('baked polish: unknown actor ' + op[1]);
+    if (op[0] === 'm') tl.move(a, { x: op[2], z: op[3] }, op[4], op[5], op[6]);
+    else if (op[0] === 'f') tl.face(a, op[2], op[3], op[4]);
+    else tl.cut(op[1], op[2], op[3], op[4]);
+  }
+}
+
 function run(stage, tl, fix) {
   const ctx = new Ctx(stage, tl), caps = [...tl.captions].sort((a, b) => a.start - b.start);
   const log = [], remaining = []; let prevWho = null, checked = 0;
+  const ops = [], orig = fix ? { move: tl.move, face: tl.face, cut: tl.cut } : null;
+  if (fix) {   // record every repair so it can be baked
+    const nm = (o) => refOf(tl, o);
+    tl.move = function (o, to, s, d, e) { ops.push(['m', nm(o), r4(to.x), r4(to.z), r4(s), r4(d), e]); return orig.move.call(this, o, to, s, d, e); };
+    tl.face = function (a, yaw, t, dur) { ops.push(['f', nm(a), r4(yaw), r4(t), dur === undefined ? 0.25 : r4(dur)]); return orig.face.call(this, a, yaw, t, dur); };
+    tl.cut = function (pos, look, t, fov) { ops.push(['c', pos.map(r4), look.map(r4), r4(t), fov]); return orig.cut.call(this, pos, look, t, fov); };
+  }
   for (const c of caps) {
     if (/^(Chapter |Episode |The End|Bab |Tamat)/.test(c.text) || (tl.lessonWindows || []).some((w) => c.start >= w.start - 0.01 && c.start < w.end)) { prevWho = null; continue; }   // title cards and the spelling studio (framed by hand)
     for (const { ts, at } of sampleTimes(c)) {
@@ -278,8 +306,9 @@ function run(stage, tl, fix) {
     }
     if (c.who) prevWho = c.who;
   }
+  if (fix) { delete tl.move; delete tl.face; delete tl.cut; }
   ctx.setTime(0);
-  return { checked, fixes: log, remaining };
+  return { checked, fixes: log, remaining, ops };
 }
 export const audit = (stage, tl) => run(stage, tl, false);
 export const polish = (stage, tl) => run(stage, tl, true);

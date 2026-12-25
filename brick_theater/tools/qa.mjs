@@ -16,6 +16,7 @@ for (const slug of slugs) {
     const p = await b.newPage({ viewport: { width: 640, height: 480 } });
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     if (mode === 'raw') await p.addInitScript(() => { globalThis.__NOPOLISH = true; });
+    else if (process.env.LIVE) await p.addInitScript(() => { globalThis.__NOBAKED = true; });   // LIVE=1: audit live instead of replaying the baked repairs
     await p.goto(`${BASE}/watch/${slug}`);
     await p.waitForSelector('html[data-ready]', { timeout: 120000 });
     res[mode] = await p.evaluate(async () => { const { audit } = await import('/static/js/polish.js'); const r = audit(window.brick.stage, window.brick.tl); return { ...r, fixes: (globalThis.__POLISH && globalThis.__POLISH.fixes) || [] }; });

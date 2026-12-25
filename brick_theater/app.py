@@ -5,6 +5,7 @@ Watch an episode, film your reaction with the webcam, and keep the reaction vide
 Run:   python app.py            -> http://localhost:5050
 LAN:   HOST=0.0.0.0 HTTPS=1 python app.py   (tablets need HTTPS to allow the camera; see README)
 """
+import gzip
 import json
 import os
 import re
@@ -34,6 +35,35 @@ app.config["MAX_CONTENT_LENGTH"] = 400 * 1024 * 1024  # a few minutes of 720p is
 def no_cache_for_api(resp):
     if request.path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+# gzip the text assets (the 3D library alone is 675 KB): much quicker over Wi-Fi to a phone
+_GZ = {}
+_GZ_TYPES = ("text/html", "text/css", "text/javascript", "application/javascript", "application/json")
+
+
+@app.after_request
+def gzip_text(resp):
+    try:
+        if (resp.status_code != 200 or "gzip" not in request.headers.get("Accept-Encoding", "")
+                or "Content-Encoding" in resp.headers or request.headers.get("Range")
+                or not resp.mimetype.startswith(_GZ_TYPES) or request.path.startswith("/api/")):
+            return resp
+        resp.direct_passthrough = False
+        data = resp.get_data()
+        if len(data) < 1024:
+            return resp
+        key = (request.path, resp.headers.get("ETag") or len(data))
+        gz = _GZ.get(key)
+        if gz is None:
+            gz = _GZ[key] = gzip.compress(data, 6)
+        resp.set_data(gz)
+        resp.headers["Content-Encoding"] = "gzip"
+        resp.headers["Content-Length"] = str(len(gz))
+        resp.headers.add("Vary", "Accept-Encoding")
+    except Exception:  # never break a page over compression
+        pass
     return resp
 
 

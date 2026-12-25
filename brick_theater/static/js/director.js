@@ -2,7 +2,7 @@
 // captions are always on screen long enough to read and there are no accidental silent gaps.
 import * as THREE from 'three';
 import { MUSIC } from './music.js';
-import { polish } from './polish.js';
+import { polish, polishSig, applyBaked } from './polish.js';
 
 // what the stage starts with, so a side trip (like a spelling lesson) can put the lighting back exactly
 const STOCK_MOOD = { sun: 0xfff1dc, sunInt: 2.6, sunPos: [-30, 50, 30], hemi: 0.55, env: 0.55, exposure: 1.05 };
@@ -102,7 +102,11 @@ export class Director {
   // finish: sets the length, then checks every shot and repairs camera/facing problems (see polish.js)
   end(tail = 1) {
     this.tl.duration = this.t + tail;
-    if (!globalThis.__NOPOLISH) { const r = polish(this.stage, this.tl); globalThis.__POLISH = r; }
+    if (!globalThis.__NOPOLISH) {
+      const b = this.tl.baked;   // repairs recorded by tools/bake.mjs: replaying them is instant, the live audit is slow on phones
+      if (b && !globalThis.__NOBAKED && b.sig === polishSig(this.tl)) { applyBaked(this.tl, b); globalThis.__POLISH = { fixes: [], ops: b.ops, baked: true }; }
+      else { if (b && !globalThis.__NOBAKED) console.warn('baked camera repairs are out of date for this episode; auditing live (run tools/bake.mjs)'); globalThis.__POLISH = polish(this.stage, this.tl); }
+    }
     return this;
   }
 }

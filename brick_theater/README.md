@@ -142,6 +142,9 @@ inside each other. It reports the raw script and the result after `static/js/pol
 at the end of every episode script (`D.end()`) and repairs what it can with extra camera cuts and turns
 (set `globalThis.__NOPOLISH = true` to see the unrepaired script). Exits non-zero if anything is left, so run it
 after editing an episode.
+`node tools/bake.mjs` records those repairs into `static/js/episodes/<slug>.baked.js` so a phone replays them
+instead of re-auditing on every load (about 2× faster to start). **Run it after editing an episode**; a stale baked file
+is detected and ignored (the episode then audits live and logs a console warning).
 
 ## Notes
 
