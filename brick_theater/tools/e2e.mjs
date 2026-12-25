@@ -26,7 +26,7 @@ const info = await p.evaluate(async () => { const v = document.getElementById('p
 ok(info.size > 20000, `preview blob has data (${info.size} bytes, ${info.type})`);
 await p.fill('#who', 'Maya & Dad <test>');
 await p.screenshot({ path: '/tmp/claude-0/s/185599281512/scratchpad/e2e-3-review.png' });
-await p.click('#save'); await p.waitForFunction(() => document.getElementById('save').textContent.includes('Saved'), null, { timeout: 20000 }); ok(true, 'saved to server');
+await p.click('#save'); await p.waitForFunction(() => document.getElementById('save').textContent.includes('Tersimpan'), null, { timeout: 20000 }); ok(true, 'saved to server');
 
 const list = await (await fetch(`${BASE}/api/reactions`)).json();
 ok(list.length >= 1 && list[0].name === 'Maya & Dad <test>' && list[0].episode === 'dino-party', 'listed via API with name + episode');

@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import { MUSIC } from './music.js';
 import { polish } from './polish.js';
 
+// what the stage starts with, so a side trip (like a spelling lesson) can put the lighting back exactly
+const STOCK_MOOD = { sun: 0xfff1dc, sunInt: 2.6, sunPos: [-30, 50, 30], hemi: 0.55, env: 0.55, exposure: 1.05 };
+
 export class Director {
   constructor(stage, tl, { cps = 12 } = {}) {
     this.stage = stage; this.tl = tl; this.t = 0; this.cps = cps; this.seen = new Set(); this.loc = null; this.chapters = [];
@@ -63,8 +66,8 @@ export class Director {
   fn(dur, cb) { this.tl.fn(this.t, dur, cb); return this; }
 
   // ---------- camera ----------
-  cut(pos, look, fov = 34) { this.tl.cut(pos, look, this.t, fov); return this; }
-  cam(pos, look, dur = 2, ez = 'inOut', fov = null) { this.tl.cam(pos, look, this.t, dur, ez, fov); return this; }
+  cut(pos, look, fov = 34) { this.tl.cut(pos, look, this.t, fov); this.shot = { pos, look, fov }; return this; }
+  cam(pos, look, dur = 2, ez = 'inOut', fov = null) { this.tl.cam(pos, look, this.t, dur, ez, fov); this.shot = { pos, look, fov: fov ?? this.shot?.fov ?? 34 }; return this; }
   // frame actors from the front: centroid + distance chosen from their spread. drift>0 = slow push-in.
   frame(actors, { dist = null, h = 5.6, side = 0.28, lookH = 4.4, fov = 34, drift = 0, back = 0 } = {}) {
     const as = [].concat(actors); let cx = 0, cz = 0, minx = 1e9, maxx = -1e9;
@@ -82,6 +85,7 @@ export class Director {
   // ---------- look & feel ----------
   mood({ sky, sun, sunInt, sunPos, hemi, env, exposure, dur = 0 } = {}) {
     const tl = this.tl, st = this.stage, t = this.t;
+    this.lastMood = { ...STOCK_MOOD, ...(this.lastMood || {}), ...Object.fromEntries(Object.entries({ sky, sun, sunInt, sunPos, hemi, env, exposure }).filter(([, v]) => v != null)) };
     if (sky != null) tl.sky(sky, t, dur);
     if (sun != null) { const c = new THREE.Color(sun); tl.tween(st.sun, 'color', { r: c.r, g: c.g, b: c.b }, t, dur, 'inOut'); }
     if (sunInt != null) tl.tween(st.sun, null, { intensity: sunInt }, t, dur, 'inOut');
@@ -91,7 +95,7 @@ export class Director {
     if (exposure != null) tl.tween(st.renderer, null, { toneMappingExposure: exposure }, t, dur, 'inOut');
     return this;
   }
-  music(name) { this.tl.musicAt(this.t, name ? (typeof name === 'string' ? MUSIC[name] : name) : null); return this; }
+  music(name) { this.lastMusic = name ?? null; this.tl.musicAt(this.t, name ? (typeof name === 'string' ? MUSIC[name] : name) : null); return this; }
 
   // register a prop that captions may talk about (so the camera has to show it): D.subject(obj, 'pizza')
   subject(obj, ...words) { this.tl.subjects.push({ obj, words }); return this; }

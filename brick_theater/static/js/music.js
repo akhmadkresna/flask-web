@@ -15,5 +15,6 @@ export const MUSIC = {
   spooky:   { bpm: 88, root: 165, scale: MIN, chords: [[0, 2, 4], [1, 3, 5], [0, 2, 4], [4, 6, 1]], arp: [0, null, 1, null, null, 2, null, null], lead: 'triangle', kick: false, vol: 0.8 },
   frosty:   { bpm: 108, root: 330, scale: MAJ, chords: [[0, 2, 4], [3, 5, 0], [4, 6, 1], [0, 2, 4]], arp: [0, 2, 4, 2, 1, 3, 4, 3], lead: 'triangle', vol: 0.8 },
   countdown:{ bpm: 132, root: 247, scale: MIN, chords: [[0, 2, 4], [0, 2, 4], [5, 0, 2], [4, 6, 1]], arp: [0, 1, 0, 1, 2, 1, 2, 1], lead: 'square', hatAll: true, vol: 0.95 },
+  belajar:  { bpm: 108, root: 392, scale: MAJ, chords: [[0, 2, 4], [3, 5, 0], [4, 6, 1], [0, 2, 4]], arp: [0, null, 1, null, 2, null, 1, null], lead: 'triangle', kick: false, vol: 0.55 },
   lullaby:  { bpm: 62, root: 294, scale: PENT, chords: [[0, 2, 3], [1, 3, 4], [0, 2, 4], [0, 2, 3]], arp: [0, 1, 2, null, 1, 2, 3, null], lead: 'sine', kick: false, vol: 0.7 },
 };

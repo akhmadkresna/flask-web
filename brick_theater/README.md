@@ -6,10 +6,30 @@ episode sound and your laughing into one video you can keep, download, or watch 
 
 | | |
 |---|---|
-| **Ep 1** 🍕 Pizza Pete and the Runaway Pizza (~15 min) | a chef, a giant pizza, a garden, a cheese king and a very bad rolling problem |
-| **Ep 2** 🚀 Zoe, Comet and the Missing Star Brick (~19 min) | astronaut + dog build a rocket, cross space and help a lost alien on the Moon |
-| **Ep 3** 🦖 Rex Wants to Party (~16 min) | a huge dinosaur crosses the jungle to a party (he's just shy) |
-| **Ep 4** 🎆 The Great New Year Countdown (~20 min) | the Big Clock stops three hours before midnight; two kids, a dog and a snowman's missing belly button save the fireworks |
+| **Ep 1** 🍕 Pete dan Pizza Raksasa yang Kabur (~21 min) | a chef, a giant pizza, a garden, a cheese king and a very bad rolling problem |
+| **Ep 2** 🚀 Zoe, Comet, dan Bata Bintang yang Hilang (~26 min) | astronaut + dog build a rocket, cross space and help a lost alien on the Moon |
+| **Ep 3** 🦖 Rex Ingin Ikut Pesta (~22 min) | a huge dinosaur crosses the jungle to a party (he's just shy) |
+| **Ep 4** 🎆 Hitung Mundur Tahun Baru yang Seru (~26 min) | the Big Clock stops three hours before midnight; two kids, a dog and a snowman's missing belly button save the fireworks |
+
+The app, the captions and the on-screen signs are in **Bahasa Indonesia**. The captions were written to
+sound natural when read aloud (jokes, "nggak", "yuk"), not translated word for word. There is **no
+voice-over**, so nothing is synthesised; everything is read from the captions.
+
+### Kata Hari Ini (spelling lessons)
+
+Each episode pauses a few times for a short spelling lesson with the mascot **Kak Brik**, in a little
+theatre of its own (`static/js/spelling.js`, pictures in `static/js/icons.js`):
+
+1. A picture of a word from the story appears and Kak Brik asks what it is.
+2. The word is spelled letter by letter in studded brick letters, with each letter name (a, be, ce…)
+   in the caption and a rising note.
+3. A missing-letter game: one letter turns into a **?** with a 3‑2‑1 countdown before the answer.
+4. The word is split into syllables (pi-zza, ba-lon), each syllable in its own colour.
+5. A fun fact, then back to the story. The last chapter ends with a recap ("Hebat! Hari ini kita belajar…").
+
+Add one in an episode with `const SP = makeSpelling({ stage, tl, D, scene })` and
+`SP.lesson({ word: 'KEJU', syl: ['KE', 'JU'], icon: 'keju', say: 'keju', fact: '…' })` before a chapter,
+and `SP.recap()` before the ending. Lessons add about 5–6 minutes per episode.
 
 Every episode is **over 10 minutes**, split into chapters in several locations. Captions stay on screen
 long enough to read (about 12 characters a second) with no long silent gaps, and the webcam bubble is a
@@ -37,14 +57,14 @@ HOST=0.0.0.0 HTTPS=1 python app.py         # prints https://<your-computer-ip>:5
 ```
 
 Open that address on the tablet. The certificate is self-signed, so the browser shows a warning once:
-choose *Advanced → Proceed*. Then tap **Film my reaction** and allow the camera.
+choose *Advanced → Proceed*. Then tap **Rekam reaksiku** and allow the camera.
 
 ## How a reaction is made
 
-1. Open an episode and switch on **🎥 Film my reaction** (allow camera + mic).
+1. Open an episode and switch on **🎥 Rekam reaksiku** (allow camera + mic).
 2. Press ▶ — a **3‑2‑1** countdown, then the episode plays from the start while it films.
 3. When the episode ends (or you tap **Stop & save**) you get a preview. Type who's in it, then
-   **Save** (goes in *My reactions*), **Download**, or throw it away.
+   **Simpan** (goes in *Reaksiku*), **Unduh**, or throw it away (**Buang**).
 
 Reaction videos are stored **only on the computer running the app**, in `brick_theater/reactions/`
 (set `REACTIONS_DIR` to move it). Nothing is sent anywhere. If `ffmpeg` is installed the server
@@ -69,6 +89,8 @@ brick_theater/
     audio.js              synthesized sound effects + music (no audio files)
     music.js              music presets (playful, space, chase, lullaby…) switched per chapter
     director.js           script-style authoring: the cursor times every caption for you
+    spelling.js, icons.js the "Kata Hari Ini" spelling lessons (Kak Brik, brick letters, word pictures)
+    polish.js             camera/facing audit + auto-repair that runs at the end of every episode
     props.js              sets & props (kitchen, market, cockpit, cave, bridge, river…)
     recorder.js           episode + webcam bubble + captions + mic → MediaRecorder video
     watch.js              the watch page: controls, countdown, review/save

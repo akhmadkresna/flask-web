@@ -97,11 +97,11 @@ def api_save():
     mime = (f.mimetype or "").split(";")[0].strip().lower()
     ext = MIME_EXT.get(mime)
     if not ext:
-        return jsonify(error="Unsupported video type"), 415
+        return jsonify(error="Jenis video tidak didukung"), 415
     slug = request.form.get("episode", "")
     ep = BY_SLUG.get(slug)
     if not ep:
-        return jsonify(error="Unknown episode"), 400
+        return jsonify(error="Episode tidak dikenal"), 400
     name = re.sub(r"\s+", " ", request.form.get("name", "")).strip()[:40]
     rid = uuid.uuid4().hex
     f.save(REACTIONS_DIR / f"{rid}{ext}")

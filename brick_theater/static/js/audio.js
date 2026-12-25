@@ -72,6 +72,7 @@ export class Sound {
       case 'rumble': this.noiseBurst(o.dur || 2, 0.45 * v, 200, 60, 0, 0.7, 'lowpass'); break;
       case 'rocket': this.noiseBurst(o.dur || 3, 0.5 * v, 500, 140, 0, 0.5, 'lowpass'); break;
       case 'boom': this.tone('sine', 160, 34, 0.7, 0.9 * v); this.noiseBurst(0.6, 0.45 * v, 2200, 180, 0, 0.6, 'lowpass'); break;
+      case 'note': { const f = o.f || 523; this.tone('triangle', f, f, 0.34, 0.3 * v); this.tone('sine', f * 2, f * 2, 0.22, 0.07 * v); break; }
       case 'whistle': this.tone('sine', 520, 2600, 0.75, 0.16 * v); break;
       case 'crackle': for (let i = 0; i < 9; i++) this.noiseBurst(0.05, 0.22 * v, 5200, 3000, i * 0.07 + (i % 3) * 0.02, 1, 'highpass'); break;
       case 'tick': this.tone('square', 1500, 1100, 0.04, 0.12 * v); break;

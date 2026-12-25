@@ -191,7 +191,7 @@ export function blueprint() {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 384; const x = cv.getContext('2d');
   x.fillStyle = '#1b4fa0'; x.fillRect(0, 0, 512, 384); x.strokeStyle = '#ffffff44'; x.lineWidth = 1; for (let i = 0; i < 512; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 384); x.stroke(); } for (let j = 0; j < 384; j += 32) { x.beginPath(); x.moveTo(0, j); x.lineTo(512, j); x.stroke(); }
   x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.moveTo(256, 40); x.lineTo(300, 150); x.lineTo(300, 290); x.lineTo(350, 340); x.lineTo(300, 330); x.lineTo(212, 330); x.lineTo(162, 340); x.lineTo(212, 290); x.lineTo(212, 150); x.closePath(); x.stroke();
-  x.beginPath(); x.arc(256, 190, 24, 0, 7); x.stroke(); x.fillStyle = '#fff'; x.font = 'bold 30px sans-serif'; x.fillText('ROCKET #1', 160, 372);
+  x.beginPath(); x.arc(256, 190, 24, 0, 7); x.stroke(); x.fillStyle = '#fff'; x.font = 'bold 30px sans-serif'; x.fillText('ROKET #1', 160, 372);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.BoxGeometry(9, 6.75, 0.4), [mat0(), mat0(), mat0(), mat0(), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }), mat0()]); m.castShadow = true; return m;
 }

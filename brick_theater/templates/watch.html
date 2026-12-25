@@ -13,53 +13,53 @@
     <div class="stage" id="stage">
       <canvas id="view"></canvas>
       <div class="caption" id="caption" hidden></div>
-      <div class="overlay" id="loading"><div class="spinner"></div><p>Building the set…</p></div>
-      <button class="overlay bigplay" id="bigplay" hidden aria-label="Play episode"><span>▶</span></button>
+      <div class="overlay" id="loading"><div class="spinner"></div><p>Menyiapkan panggung…</p></div>
+      <button class="overlay bigplay" id="bigplay" hidden aria-label="Putar episode"><span>▶</span></button>
       <div class="overlay count" id="count" hidden></div>
       <div class="overlay end" id="endcard" hidden>
-        <h2>The End! 🎉</h2>
+        <h2>Tamat! 🎉</h2>
         <div class="endbtns">
-          <button id="again" class="btn">↺ Watch again</button>
-          <a id="nextep" class="btn alt" hidden>Next episode ▶</a>
-          <a href="/reactions" class="btn ghost">😂 My reactions</a>
+          <button id="again" class="btn">↺ Tonton lagi</button>
+          <a id="nextep" class="btn alt" hidden>Episode berikutnya ▶</a>
+          <a href="/reactions" class="btn ghost">😂 Reaksiku</a>
         </div>
       </div>
       <div class="overlay err" id="error" hidden></div>
-      <div class="bubble" id="bubble" hidden><video id="cam" playsinline muted></video><span class="rec" id="recdot">● REC</span></div>
+      <div class="bubble" id="bubble" hidden><video id="cam" playsinline muted></video><span class="rec" id="recdot">● REKAM</span></div>
     </div>
 
     <div class="controls">
-      <button id="pp" class="ctl" aria-label="Play or pause">▶</button>
-      <button id="restart" class="ctl sm" aria-label="Restart">↺</button>
-      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+      <button id="pp" class="ctl" aria-label="Putar atau jeda">▶</button>
+      <button id="restart" class="ctl sm" aria-label="Ulangi dari awal">↺</button>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Geser waktu">
       <span id="time" class="time">0:00</span>
-      <button id="music" class="ctl sm on" aria-label="Music" title="Music">🎵</button>
-      <button id="sfx" class="ctl sm on" aria-label="Sound effects" title="Sound effects">🔊</button>
-      <button id="full" class="ctl sm" aria-label="Full screen">⛶</button>
+      <button id="music" class="ctl sm on" aria-label="Musik" title="Musik">🎵</button>
+      <button id="sfx" class="ctl sm on" aria-label="Efek suara" title="Efek suara">🔊</button>
+      <button id="full" class="ctl sm" aria-label="Layar penuh">⛶</button>
     </div>
   </div>
 
   <section class="reactpanel" id="reactpanel">
     <label class="switch">
       <input type="checkbox" id="film"><span class="track"><span class="knob"></span></span>
-      <span class="lbl"><strong>🎥 Film my reaction</strong><small id="filmhint">Uses the camera and microphone. Videos stay on this computer.</small></span>
+      <span class="lbl"><strong>🎥 Rekam reaksiku</strong><small id="filmhint">Memakai kamera dan mikrofon. Video hanya tersimpan di komputer ini.</small></span>
     </label>
-    <button id="stoprec" class="btn danger" hidden>■ Stop &amp; save</button>
+    <button id="stoprec" class="btn danger" hidden>■ Berhenti &amp; simpan</button>
   </section>
 </main>
 
 <dialog id="review" class="dlg">
   <form method="dialog" id="reviewform">
-    <h2>Your reaction! 😄</h2>
+    <h2>Reaksimu! 😄</h2>
     <video id="preview" controls playsinline></video>
-    <label class="field">Who's in the video?
-      <input id="who" maxlength="40" placeholder="e.g. Maya &amp; Dad" autocomplete="off">
+    <label class="field">Siapa yang ada di video?
+      <input id="who" maxlength="40" placeholder="misalnya Maya &amp; Ayah" autocomplete="off">
     </label>
     <p class="muted" id="savemsg"></p>
     <div class="endbtns">
-      <button type="button" id="save" class="btn">💾 Save to My reactions</button>
-      <a id="download" class="btn alt">⬇ Download</a>
-      <button type="button" id="discard" class="btn ghost">🗑 Throw away</button>
+      <button type="button" id="save" class="btn">💾 Simpan ke Reaksiku</button>
+      <a id="download" class="btn alt">⬇ Unduh</a>
+      <button type="button" id="discard" class="btn ghost">🗑 Buang</button>
     </div>
   </form>
 </dialog>

@@ -1,29 +1,29 @@
 {% extends "base.html" %}
 {% block nav_react %}on{% endblock %}
-{% block title %}My reactions · Brick Theater{% endblock %}
+{% block title %}Reaksiku · Brick Theater{% endblock %}
 {% block content %}
 <main class="wrap">
-  <section class="hero small"><h1>My reactions 😂</h1><p>Everything you filmed while watching. Tap one to play it.</p></section>
-  <section class="grid reacts" id="list"><p class="muted">Loading…</p></section>
+  <section class="hero small"><h1>Reaksiku 😂</h1><p>Semua yang kamu rekam saat menonton. Ketuk satu untuk memutarnya.</p></section>
+  <section class="grid reacts" id="list"><p class="muted">Memuat…</p></section>
 </main>
 <dialog id="viewer" class="dlg wide"><video id="vplayer" controls playsinline></video>
-  <div class="endbtns"><a id="vdl" class="btn alt">⬇ Download</a><button id="vclose" class="btn ghost">Close</button></div></dialog>
+  <div class="endbtns"><a id="vdl" class="btn alt">⬇ Unduh</a><button id="vclose" class="btn ghost">Tutup</button></div></dialog>
 <script type="module">
 import { fixDuration } from '/static/js/util.js';
 const list = document.getElementById('list'), viewer = document.getElementById('viewer'), vp = document.getElementById('vplayer');
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function load() {
   const items = await (await fetch('/api/reactions')).json();
-  if (!items.length) { list.innerHTML = '<div class="empty"><span>🎥</span><h2>No reactions yet</h2><p>Open an episode, switch on <b>Film my reaction</b>, and press play!</p><a class="btn" href="/">Pick an episode</a></div>'; return; }
+  if (!items.length) { list.innerHTML = '<div class="empty"><span>🎥</span><h2>Belum ada reaksi</h2><p>Buka sebuah episode, nyalakan <b>Rekam reaksiku</b>, lalu tekan putar!</p><a class="btn" href="/">Pilih episode</a></div>'; return; }
   list.innerHTML = '';
   for (const m of items) {
     const d = new Date(m.created * 1000);
     const el = document.createElement('div'); el.className = 'card react';
-    el.innerHTML = `<button class="thumb vthumb" aria-label="Play reaction"><video preload="metadata" muted playsinline src="${m.url}#t=0.5"></video><span class="play">▶</span></button>
-      <div class="meta"><h2>${esc(m.name || 'Reaction')}</h2><p>${esc(m.episode_title)}<br><small>${d.toLocaleDateString()} · ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${(m.size/1048576).toFixed(1)} MB</small></p>
-      <button class="btn ghost sm del">🗑 Delete</button></div>`;
-    el.querySelector('.vthumb').onclick = () => { vp.src = m.url; document.getElementById('vdl').href = m.url; document.getElementById('vdl').download = (m.name || 'reaction') + m.file.slice(m.file.lastIndexOf('.')); viewer.showModal(); fixDuration(vp); vp.play().catch(() => {}); };
-    el.querySelector('.del').onclick = async () => { if (confirm('Delete this reaction video for good?')) { await fetch('/api/reactions/' + m.id, { method: 'DELETE' }); load(); } };
+    el.innerHTML = `<button class="thumb vthumb" aria-label="Putar reaksi"><video preload="metadata" muted playsinline src="${m.url}#t=0.5"></video><span class="play">▶</span></button>
+      <div class="meta"><h2>${esc(m.name || 'Reaksi')}</h2><p>${esc(m.episode_title)}<br><small>${d.toLocaleDateString()} · ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${(m.size/1048576).toFixed(1)} MB</small></p>
+      <button class="btn ghost sm del">🗑 Hapus</button></div>`;
+    el.querySelector('.vthumb').onclick = () => { vp.src = m.url; document.getElementById('vdl').href = m.url; document.getElementById('vdl').download = (m.name || 'reaksi') + m.file.slice(m.file.lastIndexOf('.')); viewer.showModal(); fixDuration(vp); vp.play().catch(() => {}); };
+    el.querySelector('.del').onclick = async () => { if (confirm('Hapus video reaksi ini selamanya?')) { await fetch('/api/reactions/' + m.id, { method: 'DELETE' }); load(); } };
     list.append(el);
   }
 }

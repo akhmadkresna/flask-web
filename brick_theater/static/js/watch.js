@@ -18,7 +18,7 @@ try {
   player = new Player(stage, tl, sound);
 } catch (e) {
   console.error(e);
-  showError('<h2>😕 This episode could not start</h2><p>Your browser may not support 3D (WebGL). Try an up-to-date Chrome, Edge, Safari or Firefox.</p>');
+  showError('<h2>😕 Episode ini tidak bisa dimulai</h2><p>Browser kamu mungkin belum mendukung 3D (WebGL). Coba Chrome, Edge, Safari, atau Firefox versi terbaru.</p>');
   throw e;
 }
 new ResizeObserver(() => { stage.resize(); player.render(); }).observe(stageEl);
@@ -75,24 +75,24 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'ArrowRight') player.seek(player.t + 5); else if (e.code === 'ArrowLeft') player.seek(player.t - 5);
   else if (e.key === 'f') $('full').click();
 });
-if (root.dataset.next) { const n = $('nextep'); n.hidden = false; n.href = '/watch/' + root.dataset.next; n.textContent = 'Next episode ▶'; }
+if (root.dataset.next) { const n = $('nextep'); n.hidden = false; n.href = '/watch/' + root.dataset.next; n.textContent = 'Episode berikutnya ▶'; }
 sync();
 
 // ---------- film my reaction ----------
 const hint = $('filmhint'), HINT = hint.textContent;
 const setHint = (t, warn) => { hint.textContent = t; hint.classList.toggle('warn', !!warn); };
-if (!ReactionRecorder.supported) { $('film').disabled = true; setHint('Filming needs a newer browser (try Chrome, Edge, Firefox or Safari 15+).', true); }
-else if (!ReactionRecorder.secure) { $('film').disabled = true; setHint('The camera only works on https:// or localhost. Open this page on the computer running the app, or start it with HTTPS=1 (see README).', true); }
+if (!ReactionRecorder.supported) { $('film').disabled = true; setHint('Untuk merekam, butuh browser yang lebih baru (coba Chrome, Edge, Firefox, atau Safari 15+).', true); }
+else if (!ReactionRecorder.secure) { $('film').disabled = true; setHint('Kamera hanya bisa dipakai lewat https:// atau localhost. Buka halaman ini di komputer yang menjalankan aplikasi, atau jalankan dengan HTTPS=1 (lihat README).', true); }
 
 $('film').onchange = async (e) => {
   if (!e.target.checked) { rec.disableCamera(); $('bubble').hidden = true; setHint(HINT); return; }
-  setHint('Asking for the camera… tap “Allow”.');
+  setHint('Meminta izin kamera… ketuk “Izinkan”.');
   try {
     await rec.enableCamera($('cam')); $('bubble').hidden = false; $('recdot').hidden = true;
-    setHint('Camera ready! Press ▶ — we count 3‑2‑1 and start filming. Laugh loud!');
+    setHint('Kamera siap! Tekan ▶ — kita hitung 3‑2‑1 lalu mulai merekam. Tertawa yang keras, ya!');
   } catch (err) {
     e.target.checked = false; console.warn(err);
-    setHint(err.name === 'NotAllowedError' ? 'Camera was blocked. Allow camera + microphone for this site in the browser address bar, then try again.' : 'Could not open a camera on this device.', true);
+    setHint(err.name === 'NotAllowedError' ? 'Kamera diblokir. Izinkan kamera dan mikrofon untuk situs ini di bilah alamat browser, lalu coba lagi.' : 'Tidak bisa membuka kamera di perangkat ini.', true);
   }
 };
 
@@ -108,7 +108,7 @@ async function countdownThenFilm() {
 async function stopRecording() {
   if (!recording) return; clearTimeout(endTimer); recording = false; player.alwaysRender = false; stageEl.classList.remove('recording');
   player.pause(); $('stoprec').hidden = true; $('film').disabled = false; $('recdot').hidden = true;
-  const blob = await rec.stop(); if (!blob || blob.size < 1000) { setHint('Hmm, nothing was recorded. Try again!', true); return; }
+  const blob = await rec.stop(); if (!blob || blob.size < 1000) { setHint('Hmm, belum ada yang terekam. Coba lagi, ya!', true); return; }
   openReview(blob);
 }
 $('stoprec').onclick = stopRecording;
@@ -117,22 +117,22 @@ addEventListener('beforeunload', (e) => { if (recording || (pendingBlob && !save
 // ---------- review / save ----------
 const dlg = $('review'), pv = $('preview');
 function openReview(blob) {
-  pendingBlob = blob; saved = false; $('savemsg').textContent = ''; $('save').disabled = false; $('save').textContent = '💾 Save to My reactions';
+  pendingBlob = blob; saved = false; $('savemsg').textContent = ''; $('save').disabled = false; $('save').textContent = '💾 Simpan ke Reaksiku';
   pv.src = URL.createObjectURL(blob); fixDuration(pv);
   const ext = blob.type.includes('mp4') ? 'mp4' : 'webm'; const dl = $('download');
-  dl.href = pv.src; dl.download = `brick-theater-reaction.${ext}`;
+  dl.href = pv.src; dl.download = `reaksi-brick-theater.${ext}`;
   dlg.showModal();
 }
 function closeReview() { pv.pause(); URL.revokeObjectURL(pv.src); pv.removeAttribute('src'); pendingBlob = null; dlg.close(); }
-$('discard').onclick = () => { if (saved || confirm('Throw this reaction away?')) closeReview(); };
-dlg.addEventListener('cancel', (e) => { if (!saved && !confirm('Throw this reaction away?')) e.preventDefault(); else if (saved) pendingBlob = null; });
+$('discard').onclick = () => { if (saved || confirm('Buang reaksi ini?')) closeReview(); };
+dlg.addEventListener('cancel', (e) => { if (!saved && !confirm('Buang reaksi ini?')) e.preventDefault(); else if (saved) pendingBlob = null; });
 $('save').onclick = async () => {
   const fd = new FormData(); const ext = pendingBlob.type.includes('mp4') ? 'mp4' : 'webm';
   fd.append('video', pendingBlob, `reaction.${ext}`); fd.append('episode', slug); fd.append('name', $('who').value);
-  $('save').disabled = true; $('savemsg').textContent = 'Saving…';
+  $('save').disabled = true; $('savemsg').textContent = 'Menyimpan…';
   try {
     const r = await fetch('/api/reactions', { method: 'POST', body: fd });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
-    saved = true; $('savemsg').innerHTML = 'Saved! 🎉 Find it in <a href="/reactions"><u>My reactions</u></a>.'; $('save').textContent = '✔ Saved';
-  } catch (err) { $('save').disabled = false; $('savemsg').textContent = 'Could not save: ' + err.message + ' — you can still download it.'; }
+    saved = true; $('savemsg').innerHTML = 'Tersimpan! 🎉 Lihat di <a href="/reactions"><u>Reaksiku</u></a>.'; $('save').textContent = '✔ Tersimpan';
+  } catch (err) { $('save').disabled = false; $('savemsg').textContent = 'Gagal menyimpan: ' + err.message + ' — kamu masih bisa mengunduhnya.'; }
 };

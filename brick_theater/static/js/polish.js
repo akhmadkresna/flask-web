@@ -265,7 +265,7 @@ function run(stage, tl, fix) {
   const ctx = new Ctx(stage, tl), caps = [...tl.captions].sort((a, b) => a.start - b.start);
   const log = [], remaining = []; let prevWho = null, checked = 0;
   for (const c of caps) {
-    if (c.text.startsWith('Chapter ') || c.text.startsWith('Episode ') || c.text.startsWith('The End')) { prevWho = null; continue; }
+    if (/^(Chapter |Episode |The End|Bab |Tamat)/.test(c.text) || (tl.lessonWindows || []).some((w) => c.start >= w.start - 0.01 && c.start < w.end)) { prevWho = null; continue; }   // title cards and the spelling studio (framed by hand)
     for (const { ts, at } of sampleTimes(c)) {
       let res = inspect(ctx, c, ts, prevWho); checked++;
       if (fix && res.issues.length) {
