@@ -15,6 +15,7 @@ function bunting(x0, x1, y, z) {
   return g;
 }
 
+export const voiced = true;   // has a voice-over, see static/voice
 export function build(stage, tl) {
   const scene = stage.scene, D = new Director(stage, tl);
   const grp = () => { const g = new THREE.Group(); scene.add(g); return g; };

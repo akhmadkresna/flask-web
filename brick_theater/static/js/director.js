@@ -38,7 +38,8 @@ export class Director {
   // chapter title card (also fills the caption track)
   chapter(title, sub = '', dur = 3.2) { this.chapters.push({ t: this.t, title }); const v = this.voice('', toSpoken(sub ? `${title}. ${sub}` : title)); this.cue(v); if (v) dur = Math.max(dur, v.d + 0.4); this.tl.say('', sub ? `${title} · ${sub}` : title, this.t, dur); this.t += dur + 0.2; }
   // several short exclamations at once, e.g. a crowd: D.shout('Whoa!', 1.8)
-  shout(text, dur = 1.8, who = '') { const v = this.voice(who, toSpoken(text)); this.cue(v); dur = v ? Math.max(dur, v.d + 0.15, text.length / 13.5) : Math.max(dur, this.readTime(text)); this.tl.say(who, text, this.t, dur); this.t += dur + 0.2; }
+  shout(text, dur = 1.8, who = '') { const v = this.voice(who, /sunyi/.test(text) ? '' : toSpoken(text));   // silence stays silent
+      this.cue(v); dur = v ? Math.max(dur, v.d + 0.15, text.length / 13.5) : Math.max(dur, this.readTime(text)); this.tl.say(who, text, this.t, dur); this.t += dur + 0.2; }
 
   // ---------- visibility / staging ----------
   _init(o, show) { if (!this.seen.has(o)) { this.seen.add(o); if (show) o.visible = false; } }

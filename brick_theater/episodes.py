@@ -24,7 +24,7 @@ EPISODES = [
         "number": 3,
         "title": "Rex Ingin Ikut Pesta",
         "blurb": "Tamu hijau yang BESAR datang ke pesta. Dia seram... atau cuma pemalu?",
-        "length": "22:31",
+        "length": "17:24",
         "color": "#2a9d4a",
         "emoji": "🦖",
     },

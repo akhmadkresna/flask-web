@@ -16,7 +16,7 @@ try {
   const mod = await import(`./episodes/${slug}.js`);
   stage = new Stage(canvas); tl = new Timeline();
   try { tl.baked = (await import(`./episodes/${slug}.baked.js`)).default; } catch { /* none yet: the episode audits itself */ }
-  try { tl.voiceClips = (await import(`/static/voice/${slug}.js`)).default; sound.voiceBase = `/static/voice/${slug}`; } catch { /* no voice-over for this episode */ }
+  if (mod.voiced) try { tl.voiceClips = (await import(`/static/voice/${slug}.js`)).default; sound.voiceBase = `/static/voice/${slug}`; } catch { /* not recorded yet: silent, captions only */ }
   mod.build(stage, tl);
   $('voice').hidden = !tl.voiceCues.length;
   player = new Player(stage, tl, sound);
