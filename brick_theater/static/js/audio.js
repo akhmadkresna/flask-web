@@ -1,7 +1,7 @@
 // Tiny synth: sound effects + looping chiptune-ish music. No audio files needed.
 // Everything is routed to the speakers AND to `recordStream`, so reaction videos include the episode sound.
 export class Sound {
-  constructor() { this.ctx = null; this.musicOn = true; this.sfxOn = true; this._timer = null; }
+  constructor() { this.ctx = null; this.musicOn = true; this.sfxOn = true; this.voiceOn = true; this._timer = null; this.voiceBase = null; this._clips = new Map(); this._vo = 0; }
 
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
@@ -10,7 +10,9 @@ export class Sound {
     this.master = this.ctx.createGain(); this.master.gain.value = 0.8;
     this.rec = this.ctx.createMediaStreamDestination();
     this.master.connect(this.ctx.destination); this.master.connect(this.rec);
-    this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = 0.35; this.musicBus.connect(this.master);
+    this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = this.musicOn ? 0.35 : 0;
+    this.duck = this.ctx.createGain(); this.musicBus.connect(this.duck); this.duck.connect(this.master);   // music dips while someone speaks
+    this.voiceBus = this.ctx.createGain(); this.voiceBus.gain.value = this.voiceOn ? 1.15 : 0; this.voiceBus.connect(this.master);
     this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = 0.9; this.sfxBus.connect(this.master);
     // shared noise buffer
     const len = this.ctx.sampleRate * 1.5, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
@@ -20,6 +22,32 @@ export class Sound {
   get recordStream() { return this.rec?.stream; }
   setMusic(on) { this.musicOn = on; if (this.musicBus) this.musicBus.gain.setTargetAtTime(on ? 0.35 : 0, this.ctx.currentTime, 0.05); }
   setSfx(on) { this.sfxOn = on; if (this.sfxBus) this.sfxBus.gain.setTargetAtTime(on ? 0.9 : 0, this.ctx.currentTime, 0.05); }
+
+  setVoice(on) { this.voiceOn = on; if (this.voiceBus) { this.voiceBus.gain.setTargetAtTime(on ? 1.15 : 0, this.ctx.currentTime, 0.05); if (!on) this._duck(false); } }
+
+  // --- voice-over clips (static/voice/<slug>/<id>.mp3) ---
+  _clip(id) {
+    if (!this._clips.has(id)) {
+      const p = fetch(`${this.voiceBase}/${id}.mp3`).then((r) => { if (!r.ok) throw new Error('voice clip ' + r.status); return r.arrayBuffer(); }).then((b) => this.ctx.decodeAudioData(b));
+      p.catch(() => this._clips.delete(id)); this._clips.set(id, p);
+    }
+    return this._clips.get(id);
+  }
+  // keep only the clips needed soon: a whole episode decoded at once would be too much memory for a phone
+  wantVoices(ids) { if (!this.ctx || !this.voiceBase) return; const keep = new Set(ids); for (const k of this._clips.keys()) if (!keep.has(k)) this._clips.delete(k); ids.forEach((id) => this._clip(id).catch(() => {})); }
+  _duck(on) { if (this.duck) this.duck.gain.setTargetAtTime(on ? 0.4 : 1, this.ctx.currentTime, on ? 0.06 : 0.25); }
+  async playVoice(id, offset = 0) {
+    this.stopVoice(); if (!this.ctx || !this.voiceBase) return;
+    const me = this._vo, t0 = this.ctx.currentTime; let buf; try { buf = await this._clip(id); } catch (e) { console.warn(e); return; }
+    const off = offset + (this.ctx.currentTime - t0); if (me !== this._vo || off >= buf.duration) return;
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = buf; s.connect(g); g.connect(this.voiceBus);
+    s.start(0, off); this._voice = { s, g }; if (this.voiceOn) this._duck(true);
+    s.onended = () => { if (this._voice?.s === s) { this._voice = null; this._duck(false); } };
+  }
+  stopVoice() {
+    this._vo++; const v = this._voice; if (!v) return; this._voice = null;
+    v.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015); v.s.stop(this.ctx.currentTime + 0.08); this._duck(false);
+  }
 
   // --- low-level voices ---
   tone(type, f0, f1, dur, vol = 0.3, when = 0, bus = this.sfxBus) {

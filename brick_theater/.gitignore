@@ -1,3 +1,8 @@
 reactions/*
 !reactions/.gitkeep
 __pycache__/
+
+# voice-over audio: copies of real voices, never commit
+static/voice/**/*.mp3
+static/voice/**/*.wav
+static/voice/**/takes.json

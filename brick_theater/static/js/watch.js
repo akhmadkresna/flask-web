@@ -16,7 +16,9 @@ try {
   const mod = await import(`./episodes/${slug}.js`);
   stage = new Stage(canvas); tl = new Timeline();
   try { tl.baked = (await import(`./episodes/${slug}.baked.js`)).default; } catch { /* none yet: the episode audits itself */ }
+  try { tl.voiceClips = (await import(`/static/voice/${slug}.js`)).default; sound.voiceBase = `/static/voice/${slug}`; } catch { /* no voice-over for this episode */ }
   mod.build(stage, tl);
+  $('voice').hidden = !tl.voiceCues.length;
   player = new Player(stage, tl, sound);
 } catch (e) {
   console.error(e);
@@ -66,6 +68,7 @@ $('again').onclick = () => { $('endcard').hidden = true; player.seek(0); startPl
 $('seek').oninput = (e) => { player.seek((e.target.value / 1000) * player.duration); $('endcard').hidden = true; };
 const toggleBtn = (id, fn) => { $(id).onclick = () => { const on = !$(id).classList.toggle('on'); fn(!on); }; };
 toggleBtn('music', (on) => { sound.init(); sound.setMusic(on); });
+toggleBtn('voice', (on) => { sound.init(); sound.setVoice(on); });
 toggleBtn('sfx', (on) => { sound.init(); sound.setSfx(on); });
 const FS = $('player'); const canFS = FS.requestFullscreen || FS.webkitRequestFullscreen;
 if (!canFS) $('full').hidden = true;

@@ -19,6 +19,8 @@ export function build(stage, tl) {
   const scene = stage.scene, D = new Director(stage, tl);
   const grp = () => { const g = new THREE.Group(); scene.add(g); return g; };
   const add = (o, x = 0, y = 0, z = 0, p = scene) => { o.position.set(x, y, z); p.add(o); return o; };
+  // who reads what (null = a pure noise that already has its own sound effect)
+  tl.voiceCast = { '': 'Narator', 'Kak Brik': 'Kak Brik', Rex: 'Rex', Pip: 'Pip', Mia: 'Mia', Leo: 'Leo', Dee: 'Dee', Surat: 'Rex', Tanah: 'Narator', Semua: 'Mia', Kue: 'Narator', Jauh: null, Jamur: null, Jembatan: null, Musik: null };
   tl.voices = { Mia: '#ff9ac8', Leo: '#8fc3ff', Dee: '#c9a0ff', Rex: '#8ff08a', Pip: '#7fd0ff', Frog: '#9cff8f' };
   const DAY = { sky: 0x9fd4ff, sun: 0xfff0d8, sunInt: 2.5, sunPos: [-30, 50, 40], hemi: 0.55, env: 0.55, exposure: 1.05 };
   const GOLD = { sky: 0xffc9a0, sun: 0xffb070, sunInt: 2.2, sunPos: [-40, 22, 30], hemi: 0.5, env: 0.5, exposure: 1.05 };

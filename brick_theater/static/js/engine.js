@@ -17,6 +17,7 @@ const idOf = (o) => { if (!ids.has(o)) ids.set(o, ++idN); return ids.get(o); };
 export class Timeline {
   constructor() {
     this.groups = new Map(); this.steps = new Map(); this.fns = []; this.events = []; this.captions = []; this.actors = [];
+    this.voiceCast = null; this.voiceClips = null; this.voiceCues = []; this.wanted = new Map();   // voice-over, see voice.js
     this.voices = {}; this.subjects = []; this.shakes = []; this.duration = 60; this.musicTracks = []; this.title = '';
     this.camPos = new THREE.Vector3(0, 12, 40); this.camLook = new THREE.Vector3(0, 4, 0); this.camFov = { v: 35 };
     this.bg = { color: new THREE.Color(0x9fd4ff) }; // scene background/fog colour, tweenable
@@ -186,8 +187,8 @@ export class Player extends EventTarget {
     if (this.playing) {
       const prev = this.t; this.t = Math.min(this.duration, this.t + dt);
       for (const e of this.tl.events) if (e.t > prev && e.t <= this.t) this.sound.sfx(e.name, e.o);
-      if (this.t >= this.duration) { this.playing = false; this.sound.stopMusic(); this.dispatchEvent(new Event('ended')); this.dispatchEvent(new Event('state')); }
-      this._syncMusic(false); this.dispatchEvent(new Event('time'));
+      if (this.t >= this.duration) { this.playing = false; this.sound.stopMusic(); this.sound.stopVoice(); this.dispatchEvent(new Event('ended')); this.dispatchEvent(new Event('state')); }
+      this._syncMusic(false); if (this.playing) this._syncVoice(false); this.dispatchEvent(new Event('time'));
     }
     if (this.playing || this._dirty || this.alwaysRender) {
       this._dirty = false; this.tl.apply(this.t); this.stage.render(this.tl, this.t); this.afterRender?.(this.tl.caption(this.t), this.t);
@@ -196,7 +197,7 @@ export class Player extends EventTarget {
   render() { this._dirty = true; }
   play() {
     if (this.t >= this.duration - 0.01) this.t = 0;
-    this.sound.init(); this.playing = true; this._last = performance.now(); this._syncMusic(true);
+    this.sound.init(); this.playing = true; this._last = performance.now(); this._syncMusic(true); this._syncVoice(true);
     this.dispatchEvent(new Event('state'));
   }
   _syncMusic(force) {
@@ -205,8 +206,15 @@ export class Player extends EventTarget {
     this._seg = seg;
     if (seg?.cfg) this.sound.playMusic(seg.cfg, Math.round((this.t - seg.t) * seg.cfg.bpm / 30)); else this.sound.stopMusic();
   }
-  pause() { this.playing = false; this.sound.stopMusic(); this.dispatchEvent(new Event('state')); }
+  // play the clip that belongs to this moment (joining mid-sentence after a seek or resume) and fetch the next ones
+  _syncVoice(force) {
+    const cues = this.tl.voiceCues; if (!cues.length) return;
+    const t = this.t, c = cues.find((q) => q.t <= t && t < q.t + q.d) || null;
+    if (force || c !== this._cue) { this._cue = c; if (c) this.sound.playVoice(c.id, t - c.t); else this.sound.stopVoice(); }
+    if (force || Math.abs(t - (this._ahead ?? -99)) > 2) { this._ahead = t; this.sound.wantVoices(cues.filter((q) => q.t + q.d > t - 1 && q.t < t + 25).map((q) => q.id)); }
+  }
+  pause() { this.playing = false; this.sound.stopMusic(); this.sound.stopVoice(); this.dispatchEvent(new Event('state')); }
   toggle() { this.playing ? this.pause() : this.play(); }
-  seek(t) { this.t = Math.max(0, Math.min(this.duration, t)); this._dirty = true; if (this.playing) this._syncMusic(true); this.dispatchEvent(new Event('time')); }
+  seek(t) { this.t = Math.max(0, Math.min(this.duration, t)); this._dirty = true; if (this.playing) { this._syncMusic(true); this._syncVoice(true); } this.dispatchEvent(new Event('time')); }
   restart() { this.seek(0); }
 }

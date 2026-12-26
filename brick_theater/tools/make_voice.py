@@ -1,0 +1,113 @@
+"""Dev tool: record an episode's voice-over on a Mac with Apple silicon (needs mlx-audio, scipy and ffmpeg).
+
+    node tools/voice_lines.mjs <slug> > lines.json
+    python tools/make_voice.py lines.json voices.json static/voice/<slug>
+
+voices.json lives outside the repo: {"Rex": {"ref": "/path/rex.wav"}, "Kak Brik": {"ref": [...], "spell_ref": "/path/a.wav"}, ...}
+ZONOS3 copies each reference voice; spelling ("Be, a, el, o, en. Balon!") uses VoxCPM2, which keeps every letter.
+Several takes are made per line and the one a speech recogniser understands best, in the right voice, is kept.
+Safe to stop and rerun: finished clips are skipped. The .mp3 files are git-ignored, only the manifest of lengths is committed.
+"""
+import json, re, subprocess, sys, tempfile
+from pathlib import Path
+import mlx.core as mx
+import numpy as np
+from mlx_audio.audio_io import write
+from mlx_audio.stt.utils import load_model
+from mlx_audio.tts import load
+from scipy.signal import butter, find_peaks, resample_poly, sosfiltfilt
+
+SR = 44100
+lines = json.loads(Path(sys.argv[1]).read_text()); cast = json.loads(Path(sys.argv[2]).read_text()); out = Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
+state = out / "takes.json"; done = json.loads(state.read_text()) if state.exists() else {}
+tmp = Path(tempfile.mkdtemp())
+zon = load("mlx-community/ZONOS3-Mini"); asr = load_model("mlx-community/whisper-large-v3-turbo-asr-fp16"); vox = None
+mx.set_cache_limit(512 * 1024 * 1024)
+NUM = {"10": "sepuluh", "1": "satu", "2": "dua", "3": "tiga", "4": "empat", "5": "lima", "6": "enam", "7": "tujuh", "8": "delapan", "9": "sembilan"}
+NAMES = dict(zip("abcdefghijklmnopqrstuvwxyz", "a be ce de e ef ge ha i je ka el em en o pe ki er es te u ve we eks ye zet".split()))
+
+
+def edits(a, b):
+    p = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        q = [i]
+        for j, cb in enumerate(b, 1): q.append(min(p[j] + 1, q[-1] + 1, p[j - 1] + (ca != cb)))
+        p = q
+    return p[-1]
+
+def norm(s):
+    s = s.lower()
+    for k, v in NUM.items(): s = s.replace(k, v)
+    s = s.replace("speaker", "spiker").replace("di jei", "dj").replace("enggak", "nggak").replace("pengen", "pengin")
+    return re.sub(r"(.)\1+", r"\1", re.sub(r"[^a-z]", "", s))
+
+def hear(x):
+    f = tmp / "h.wav"; write(str(f), mx.array(x), SR); return asr.generate(str(f), language="id").text.strip()
+
+def load_audio(f):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32)
+
+def embed(x):
+    e = np.array(zon.extract_speaker_embedding(mx.array(x))).reshape(-1); return e
+
+def cos(a, b): return float(a @ b / np.linalg.norm(a) / np.linalg.norm(b))
+
+def trim(x):
+    m = np.abs(x).max(); i = np.where(np.abs(x) > max(0.008, m * 0.03))[0]
+    return x[max(0, i[0] - 900):i[-1] + 3500] if len(i) else x[:1]
+
+def beats(x):
+    """times of the spoken syllables: peaks of the smoothed loudness in the vowel band"""
+    y = sosfiltfilt(butter(3, [250, 3000], "band", fs=SR, output="sos"), x); w = int(SR * .01)
+    e = np.array([np.sqrt((y[i:i + w] ** 2).mean()) for i in range(0, len(y) - w, w)])
+    e = 20 * np.log10(np.convolve(e, np.hanning(7) / np.hanning(7).sum(), "same") + 1e-5)
+    p, _ = find_peaks(e, height=e.max() - 22, prominence=2.5, distance=8); return [round(max(0, i * .01 - .07), 2) for i in p]
+
+def syllables(t): return max(1, len(re.findall(r"[aeiou]+", t.lower())))
+
+voices = {}
+for name, c in cast.items():
+    r = c["ref"] if isinstance(c["ref"], list) else [c["ref"]]; voices[name] = np.mean([embed(load_audio(f)) for f in r], 0)
+
+def zonos(text, name, seed):
+    p = zon.generate(text=text, speaker_embedding=voices[name], lang_code="id", seed=seed, speed=cast[name].get("speed", 1.0))
+    return np.array(mx.concatenate([q.audio.reshape(-1) for q in p]), np.float32)
+
+def spell(text, name, seed):
+    global vox
+    if vox is None: vox = load("mlx-community/VoxCPM2-8bit")
+    mx.random.seed(seed); p = list(vox.generate(text=text, ref_audio=cast[name]["spell_ref"]))
+    return resample_poly(np.array(mx.concatenate([q.audio.reshape(-1) for q in p]), np.float32), 147, 160).astype(np.float32)
+
+def wanted(text, spelled):
+    if not spelled: return [norm(text)]
+    names = {v: k for k, v in NAMES.items()}; w = re.findall(r"[a-z]+", text.lower()); a = "".join(names.get(q, q) for q in w)
+    return [norm(a), norm(text)]
+
+for n, L in enumerate(lines, 1):
+    f = out / f"{L['id']}.mp3"
+    if f.exists() and L["id"] in done: continue
+    text, name = L["text"], L["voice"]; spelled = L.get("kind") in ("eja", "suku"); nb = L.get("beats"); best = None
+    for seed in range(1, 21 if spelled else 11):
+        x = trim(spell(text, name, seed) if spelled else zonos(text, name, seed)); sec = len(x) / SR
+        if sec < .2: continue
+        h = hear(x); wrong = min(edits(norm(h), w) for w in wanted(text, spelled)); like = cos(voices[name], embed(x)); m = beats(x) if spelled else []
+        pace = sec / (nb if spelled else syllables(text)); odd = 0 if (.22 <= pace <= .5 if spelled else .09 <= pace <= .42 + .5 / syllables(text)) else 4
+        score = wrong * 3 - like * 10 + odd * 3 + (6 * abs(len(m) - nb) if spelled else 0)
+        if best is None or score < best[0]: best = (score, x, wrong, like, sec, m, h, seed, odd)
+        ok = wrong <= max(1, len(norm(text)) // 25) and not odd and (not spelled or (len(m) == nb and like > .6))
+        if ok and seed >= (3 if not spelled else 2) and (like > .55 or seed >= 5): break
+    _, x, wrong, like, sec, m, h, seed, odd = best
+    w = tmp / "o.wav"; write(str(w), mx.array(x), SR)
+    # short clips: measure loudness, then one plain gain (loudnorm would pump and pad)
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(w), "-af", "apad=pad_dur=1,volumedetect,ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    lufs = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r)[-1]); gain = float(np.clip(-17 - lufs, -12, 24))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(w), "-af", f"volume={gain:.1f}dB,alimiter=limit=0.8:level=0", "-ac", "1", "-ar", str(SR), "-b:a", "80k", str(f)], check=True)
+    done[L["id"]] = {"d": round(sec, 2), **({"m": m} if spelled and len(m) == nb else {}), "voice": name, "text": text, "wrong": wrong, "like": round(like, 2), "heard": h, "seed": seed, "odd": odd, "beats": len(m)}
+    state.write_text(json.dumps(done, ensure_ascii=False, indent=0))
+    print(f"{n}/{len(lines)} {name} wrong {wrong} like {like:.2f} {sec:.1f}s take {seed}{' ODD' if odd else ''}{f' beats {len(m)}/{nb}' if spelled else ''} | {text} | {h}", flush=True)
+ids = {L["id"] for L in lines}
+man = {k: ({"d": v["d"], "m": v["m"]} if "m" in v else {"d": v["d"]}) for k, v in done.items() if k in ids}
+Path(str(out) + ".js").write_text("// lengths (s) and spelling beats of the voice clips - made by tools/make_voice.py\nexport default " + json.dumps(man, separators=(",", ":")).replace("},", "},\n") + ";\n")
+print("DONE", len(man), "clips,", round(sum(v["d"] for v in man.values())), "s")

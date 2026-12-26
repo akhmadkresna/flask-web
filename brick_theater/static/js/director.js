@@ -2,6 +2,7 @@
 // captions are always on screen long enough to read and there are no accidental silent gaps.
 import * as THREE from 'three';
 import { MUSIC } from './music.js';
+import { toSpoken, clipId } from './voice.js';
 import { polish, polishSig, applyBaked } from './polish.js';
 
 // what the stage starts with, so a side trip (like a spelling lesson) can put the lighting back exactly
@@ -17,8 +18,17 @@ export class Director {
   get at() { return this.t; }
 
   // ---------- speech ----------
-  say(actor, text, { gap = 0.3, anim = 'talk', face = null, hold = 0 } = {}) {
-    const d = this.readTime(text), t = this.t, tl = this.tl;
+  // Voice-over: tl.voiceCast maps a caption's speaker to a voice (null = no voice, e.g. a pure noise). Every line is noted in
+  // tl.wanted so tools/voice_lines.mjs can list what to record; if the clip exists, its real length times the caption.
+  voice(who, spoken, extra = {}) {
+    const v = this.tl.voiceCast?.[who]; if (!v || !spoken) return null;
+    const id = clipId(v, spoken); this.tl.wanted.set(id, { id, voice: v, text: spoken, ...extra });
+    const c = this.tl.voiceClips?.[id]; return c ? { id, d: c.d, m: c.m || [] } : null;
+  }
+  cue(v, t = this.t) { if (v) this.tl.voiceCues.push({ t, id: v.id, d: v.d }); return this; }
+  say(actor, text, { gap = 0.3, anim = 'talk', face = null, hold = 0, spoken = null } = {}) {
+    const t = this.t, tl = this.tl, v = this.voice(actor ? actor.name : '', spoken ?? toSpoken(text)); this.cue(v);
+    const d = v ? Math.max(v.d + 0.15, text.length / 13.5, 1) : this.readTime(text);
     tl.say(actor ? actor.name : '', text, t, d + hold);
     if (actor && anim) tl.act(actor, anim, t, t + d);
     if (actor && face) tl.act(actor, 'face', t, t + d, { face });
@@ -26,9 +36,9 @@ export class Director {
   }
   narrate(text, o = {}) { return this.say(null, text, o); }
   // chapter title card (also fills the caption track)
-  chapter(title, sub = '', dur = 3.2) { this.chapters.push({ t: this.t, title }); this.tl.say('', sub ? `${title} · ${sub}` : title, this.t, dur); this.t += dur + 0.2; }
+  chapter(title, sub = '', dur = 3.2) { this.chapters.push({ t: this.t, title }); const v = this.voice('', toSpoken(sub ? `${title}. ${sub}` : title)); this.cue(v); if (v) dur = Math.max(dur, v.d + 0.4); this.tl.say('', sub ? `${title} · ${sub}` : title, this.t, dur); this.t += dur + 0.2; }
   // several short exclamations at once, e.g. a crowd: D.shout('Whoa!', 1.8)
-  shout(text, dur = 1.8, who = '') { dur = Math.max(dur, this.readTime(text)); this.tl.say(who, text, this.t, dur); this.t += dur + 0.2; }
+  shout(text, dur = 1.8, who = '') { const v = this.voice(who, toSpoken(text)); this.cue(v); dur = v ? Math.max(dur, v.d + 0.15, text.length / 13.5) : Math.max(dur, this.readTime(text)); this.tl.say(who, text, this.t, dur); this.t += dur + 0.2; }
 
   // ---------- visibility / staging ----------
   _init(o, show) { if (!this.seen.has(o)) { this.seen.add(o); if (show) o.visible = false; } }

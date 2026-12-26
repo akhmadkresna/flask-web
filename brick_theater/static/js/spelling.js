@@ -94,6 +94,16 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
     'Kak Brik di sini! Kata apa lagi, ya?',
   ];
   let lessonNo = 0;
+  // what Kak Brik says when spelling; tools/make_voice.py stores the time of every spoken beat with these clips
+  const beatsOf = (s) => (s.match(/[AEIOU]/g) || []).length;
+  const low = (s) => s.replace(/[^A-Z]/g, '');
+  const sukuText = (s, up = (x) => x) => { const a = [...low(s)]; return `${cap1(a.map((c) => NAMES[c]).join(', '))}${a.length > 1 ? ', ' + up(low(s)) : ''}.`; };
+  const voiced = (kind, word, syl) => {
+    const w = word.toLowerCase(), names = [...low(word)].map((c) => NAMES[c]);
+    const text = kind === 'eja' ? `${cap1(names.join(', '))}. ${cap1(w)}!` : `${syl.map((s) => sukuText(s, (x) => x.toLowerCase())).join(' ')} ${cap1(w)}!`;
+    const beats = names.length + beatsOf(word) + (kind === 'suku' ? syl.reduce((k, s) => k + (low(s).length > 1 ? beatsOf(s) : 0), 0) : 0);
+    return D.voice('Kak Brik', text, { kind, word: w, beats });
+  };
 
   // ------------------------------------------------------------------ one lesson
   function lesson(spec) {
@@ -104,8 +114,8 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
     // enter the studio
     D.sfx('whoosh'); D.place(room); D.mood({ ...STUDIO }); D.music('belajar');
     D.put(mascot, x0 - 17, 4, 0.5, 0); D.show(mascot); D.cut(CAM.pos, CAM.look, CAM.fov);
-    D.chapter('Kata Hari Ini', '', 2.4); D.sfx('tada', -2.4, { vol: 0.8 });
-    tl.fn(D.t - 2.6, 400, (u, lt) => { icon.rotation.y = Math.sin(lt * 1.3) * 0.55; });
+    const tIn = D.t; D.sfx('tada', 0.2, { vol: tl.voiceCast ? 0.4 : 0.8 }); D.chapter('Kata Hari Ini', '', 2.4);
+    tl.fn(tIn, 400, (u, lt) => { icon.rotation.y = Math.sin(lt * 1.3) * 0.55; });
     // 1. meet the picture
     D.act(mascot, 'wave', 1.8); appear(icon, D.t + 0.4, 0.5); D.sfx('sparkle', 0.4);
     D.say(mascot, INTROS[lessonNo++ % INTROS.length], { anim: null, gap: 0.2 });
@@ -114,32 +124,43 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
     D.say(mascot, `Ayo kita eja kata ${word}!`, { anim: 'point' });
     // 2. spell it, one brick letter at a time
     D.yaw(mascot, 0.65);
-    letters.forEach((L, i) => {
+    if (tl.voiceCast) {   // spelled in one breath: every brick letter pops up as its name is spoken
+      const v = voiced('eja', word, syl), t = D.t, d = v ? v.d : 0.6 * n + 1.4; D.cue(v);
+      letters.filter((L) => L.userData.ch !== '-').forEach((L, i) => { const at = t + (v?.m[i] ?? i * 0.5); appear(L, at, 0.25); tl.sfx('note', at, { ...note(i), vol: 0.35 }); });
+      letters.forEach((L) => { if (L.userData.ch === '-') appear(L, t, 0.25); hop(L, t + (v?.m[n] ?? d - 1), 1.0); });
+      tl.act(mascot, 'point', t, t + d); tl.say(mascot.name, `${cap1(plain.map((c) => NAMES[c]).join(', '))}. ${word}!`, t, d + 0.3); D.t += d + 0.5;
+    } else letters.forEach((L, i) => {
       const t = D.t; appear(L, t, 0.4); tl.sfx('note', t, note(i)); hop(L, t + 0.3, 1.0);
       tl.say('', `${L.userData.ch}  (${NAMES[L.userData.ch]})`, t, 1.0); D.t += 1.05;
     });
     D.t += 0.25;
     D.act(mascot, 'cheer', 1.6);
-    D.say(mascot, `${cap1(plain.map((c) => NAMES[c]).join('... '))}... ${say}! Ada ${NUM[n]} huruf.`, { anim: 'point' });
+    D.say(mascot, tl.voiceCast ? `Ada ${NUM[n]} huruf!` : `${cap1(plain.map((c) => NAMES[c]).join('... '))}... ${say}! Ada ${NUM[n]} huruf.`, { anim: 'point' });
     // 3. the missing-letter game
     if (n >= 3 && spec.quiz !== false) {
       const qi = spec.quiz ?? (n > 3 ? 1 : 1), Q = letters[qi], slot = slotFor(Q); const qy = Q.userData.ch;
       D.say(mascot, 'Main tebak-tebakan! Ada satu huruf yang bersembunyi.', { anim: 'point' });
       vanish(Q, D.t); appear(slot, D.t, 0.25); D.sfx('boing');
       D.say(mascot, 'Huruf apa yang hilang? Ayo jawab!', { anim: 'talk', hold: 0.6 });
+      const count = D.voice('Kak Brik', 'Tiga, dua, satu!', { kind: 'hitung' }); D.cue(count);
       ['Tiga...', 'Dua...', 'Satu...'].forEach((w) => { tl.sfx('tick', D.t, { vol: 1.2 }); tl.say('', w, D.t, 1.0); D.t += 1.05; });
       vanish(slot, D.t); appear(Q, D.t, 0.45); tl.sfx('tada', D.t, { vol: 0.8 }); hop(Q, D.t + 0.4, 1.6);
-      D.say(mascot, `Betul! Hurufnya ${qy} (${NAMES[qy]}). Hebat!`, { anim: 'cheer' });
+      D.say(mascot, `Betul! Hurufnya ${qy} (${NAMES[qy]}). Hebat!`, { anim: 'cheer', spoken: `Betul! Hurufnya ${NAMES[qy]}. Hebat!` });
     }
     // 4. syllables
     const sy = syl.map((s) => s.replace('-', '').toLowerCase());
-    D.say(mascot, `Sekarang kita pisah jadi suku kata: ${sy.join('... ')}.`, { anim: 'point' });
+    D.say(mascot, tl.voiceCast ? 'Sekarang kita eja per suku kata!' : `Sekarang kita pisah jadi suku kata: ${sy.join('... ')}.`, { anim: 'point' });
     let li = 0;
-    syl.forEach((s, j) => {
+    if (tl.voiceCast) {   // "be, a, ba. el, o, en, lon. balon!" with each syllable hopping as it is read
+      const v = voiced('suku', word, syl), t = D.t, d = v ? v.d : 0.7 * n + 2; D.cue(v); let k = 0;
+      syl.forEach((s) => { const nl = [...s].filter((c) => /[A-Z]/.test(c)).length, at = t + (v?.m[k] ?? (d * li) / letters.length); letters.slice(li, li + s.length).forEach((L) => hop(L, at, 1.3)); li += s.length; k += nl + (nl > 1 ? beatsOf(s) : 0); });
+      const end = t + (v?.m[k] ?? d - 0.8); letters.forEach((L) => hop(L, end, 1.9)); tl.sfx('tada', t + d, { vol: 0.6 }); tl.act(mascot, 'point', t, t + d);
+      tl.say(mascot.name, `${syl.map((s) => sukuText(s)).join(' ')} ${word}!`, t, d + 0.3); D.t += d + 0.6;
+    } else syl.forEach((s, j) => {
       const t = D.t, ls = letters.slice(li, li + s.length); li += s.length;
       ls.forEach((L) => hop(L, t, 1.6)); tl.sfx('note', t, note(j * 2 + 1)); tl.say('', s, t, 1.1); D.t += 1.15;
     });
-    letters.forEach((L) => hop(L, D.t, 1.9)); D.sfx('tada'); tl.say('', word, D.t, 1.9); D.act(mascot, 'cheer', 1.6); D.t += 2.0;
+    if (!tl.voiceCast) { letters.forEach((L) => hop(L, D.t, 1.9)); D.sfx('tada'); tl.say('', word, D.t, 1.9); D.act(mascot, 'cheer', 1.6); D.t += 2.0; }
     // 5. one more thing about the word, then back to the story
     if (spec.fact) D.say(mascot, spec.fact, { anim: 'talk' });
     D.act(mascot, 'wave', 2.0); D.say(mascot, 'Yuk, kembali ke cerita!', { anim: null, gap: 0.2 });
@@ -157,7 +178,7 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
     const prev = { loc: D.loc, mood: D.lastMood, music: D.lastMusic, shot: D.shot }, tStart = D.t;
     D.sfx('whoosh'); D.place(room); D.mood({ ...STUDIO }); D.music('belajar');
     D.put(mascot, x0 - 17, 4, 0.5, 0); D.show(mascot); D.cut(CAM.pos, CAM.look, CAM.fov);
-    D.chapter('Ayo Ulangi!', '', 2.4); D.sfx('tada', -2.4, { vol: 0.8 });
+    D.sfx('tada', 0.2, { vol: tl.voiceCast ? 0.4 : 0.8 }); D.chapter('Ayo Ulangi!', '', 2.4);
     D.act(mascot, 'wave', 2.0); D.say(mascot, `Hebat! Hari ini kita belajar ${NUM[specs.length]} kata. Ayo kita ulangi bersama!`, { anim: null });
     specs.forEach((sp, k) => {
       const plain = [...sp.word].filter((c) => c !== ' ' && c !== '-'), { letters } = layWord(sp.word, sp.syl), icon = makeIcon(sp.icon, 8); add(icon, 18, 1.2, 3); hidden(icon);
@@ -166,7 +187,8 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
       letters.forEach((L, i) => { appear(L, t + 0.15 * i, 0.3); tl.sfx('note', t + 0.15 * i, note(i)); });
       const tt = t + 0.15 * letters.length + 0.2; letters.forEach((L) => hop(L, tt, 1.4)); tl.sfx('tada', tt, { vol: 0.7 });
       D.act(mascot, k % 2 ? 'cheer' : 'point', 2.6);
-      D.say(mascot, `${plain.join('-')}: ${sp.word}!`, { anim: null, hold: 1.0 });
+      if (tl.voiceCast) { const v = voiced('eja', sp.word, sp.syl), d = v ? v.d : 3; D.cue(v); tl.say(mascot.name, `${plain.join('-')}: ${sp.word}!`, t, d + 0.4); D.t = t + d + 0.6; }
+      else D.say(mascot, `${plain.join('-')}: ${sp.word}!`, { anim: null, hold: 1.0 });
       letters.forEach((L) => vanish(L, D.t)); vanish(icon, D.t); D.t += 0.15;
     });
     D.sfx('tada'); D.act(mascot, 'cheer', 2.4); D.say(mascot, 'Kamu pintar sekali! Sampai jumpa di cerita berikutnya!', { anim: null });
