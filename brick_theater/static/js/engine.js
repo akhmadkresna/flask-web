@@ -179,7 +179,8 @@ export class Player extends EventTarget {
   constructor(stage, tl, sound) {
     super(); this.stage = stage; this.tl = tl; this.sound = sound; this.t = 0; this.playing = false; this.afterRender = null; this.alwaysRender = false;
     this._last = performance.now(); this._lastT = 0; this._dirty = true;
-    const loop = (now) => { const dt = Math.min(0.05, (now - this._last) / 1000); this._last = now; this._frame(dt); requestAnimationFrame(loop); };
+    const loop = (now) => { const dt = Math.min(this.tl.voiceCues.length ? 0.25 : 0.05, (now - this._last) / 1000);   // slow devices drop frames instead of falling behind the voices
+      this._last = now; this._frame(dt); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   get duration() { return this.tl.duration; }

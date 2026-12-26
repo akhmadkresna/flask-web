@@ -6,7 +6,7 @@
 voices.json lives outside the repo: {"Rex": {"ref": "/path/rex.wav"}, "Kak Brik": {"ref": [...], "spell_ref": "/path/a.wav"}, ...}
 ZONOS3 copies each reference voice; spelling ("Be, a, el, o, en. Balon!") uses VoxCPM2, which keeps every letter.
 Several takes are made per line and the one a speech recogniser understands best, in the right voice, is kept.
-Safe to stop and rerun: finished clips are skipped. The .mp3 files are git-ignored, only the manifest of lengths is committed.
+Safe to stop and rerun: finished clips are skipped. A 4th argument, a JSON list of clip ids, records just those again and tries harder. The .mp3 files are git-ignored, only the manifest of lengths is committed.
 """
 import json, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -20,6 +20,7 @@ from scipy.signal import butter, find_peaks, resample_poly, sosfiltfilt
 SR = 44100
 lines = json.loads(Path(sys.argv[1]).read_text()); cast = json.loads(Path(sys.argv[2]).read_text()); out = Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
 state = out / "takes.json"; done = json.loads(state.read_text()) if state.exists() else {}
+retry = set(json.loads(Path(sys.argv[4]).read_text())) if len(sys.argv) > 4 else set()
 tmp = Path(tempfile.mkdtemp())
 zon = load("mlx-community/ZONOS3-Mini"); asr = load_model("mlx-community/whisper-large-v3-turbo-asr-fp16"); vox = None
 mx.set_cache_limit(512 * 1024 * 1024)
@@ -57,6 +58,14 @@ def trim(x):
     m = np.abs(x).max(); i = np.where(np.abs(x) > max(0.008, m * 0.03))[0]
     return x[max(0, i[0] - 900):i[-1] + 3500] if len(i) else x[:1]
 
+def first(x):
+    """only the first phrase of a short line: the voice sometimes babbles on after a pause"""
+    w = int(SR * .02); e = [np.abs(x[i:i + w]).max() for i in range(0, len(x) - w, w)]; top = max(e, default=0); q = 0
+    for i, v in enumerate(e):
+        q = q + 1 if v < top * .05 else 0
+        if q >= 11 and i * .02 > .45: return x[:(i - 6) * w]
+    return x
+
 def beats(x):
     """times of the spoken syllables: peaks of the smoothed loudness in the vowel band"""
     y = sosfiltfilt(butter(3, [250, 3000], "band", fs=SR, output="sos"), x); w = int(SR * .01)
@@ -87,13 +96,15 @@ def wanted(text, spelled):
 
 for n, L in enumerate(lines, 1):
     f = out / f"{L['id']}.mp3"
-    if f.exists() and L["id"] in done: continue
+    if f.exists() and L["id"] in done and L["id"] not in retry: continue
     text, name = L["text"], L["voice"]; spelled = L.get("kind") in ("eja", "suku"); nb = L.get("beats"); best = None
-    for seed in range(1, 21 if spelled else 11):
-        x = trim(spell(text, name, seed) if spelled else zonos(text, name, seed)); sec = len(x) / SR
+    for seed in range(31, 71) if L["id"] in retry else range(1, 21 if spelled else 11):
+        x = trim(spell(text, name, seed) if spelled else zonos(text, name, seed)); 
+        if not spelled and len(re.findall(r"[.!?]+", text)) == 1 and len(text.split()) <= 2: x = first(x)
+        sec = len(x) / SR
         if sec < .2: continue
         h = hear(x); wrong = min(edits(norm(h), w) for w in wanted(text, spelled)); like = cos(voices[name], embed(x)); m = beats(x) if spelled else []
-        pace = sec / (nb if spelled else syllables(text)); odd = 0 if (.22 <= pace <= .5 if spelled else .09 <= pace <= .42 + .5 / syllables(text)) else 4
+        pace = sec / (nb if spelled else syllables(text)); odd = 0 if (.3 <= pace <= .5 if spelled else .09 <= pace <= .42 + .5 / syllables(text)) else 4
         score = wrong * 3 - like * 10 + odd * 3 + (6 * abs(len(m) - nb) if spelled else 0)
         if best is None or score < best[0]: best = (score, x, wrong, like, sec, m, h, seed, odd)
         ok = wrong <= max(1, len(norm(text)) // 25) and not odd and (not spelled or (len(m) == nb and like > .6))

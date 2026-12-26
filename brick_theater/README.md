@@ -154,3 +154,22 @@ is detected and ignored (the episode then audits live and logs a console warning
   aren't official LEGO® parts. LEGO® is a trademark of the LEGO Group, which doesn't sponsor this project.
 - Anyone on your network who can open the page can watch, record and delete reactions — run it at home,
   not on the public internet.
+
+## Voice-over
+
+An episode with `tl.voiceCast` (who reads which captions) plays recorded voices. Captions are timed to the real length of each
+clip, the music dips while someone speaks, and 🗣️ switches the voices off. So far: `dino-party`.
+
+**The audio is not in git** (`static/voice/**/*.mp3` is ignored) because some voices are copies of a real person. Keep the clips on
+the machine that serves the app; without them the episode plays silently with the same timing.
+
+To record again after changing captions (Mac with Apple silicon, `mlx-audio`, `scipy` and `ffmpeg`):
+
+```bash
+node tools/voice_lines.mjs dino-party > tools/voice/dino-party.json      # app running
+python tools/make_voice.py tools/voice/dino-party.json voices.json static/voice/dino-party
+node tools/bake.mjs dino-party && node tools/qa.mjs dino-party && node tools/pacing.mjs dino-party
+```
+
+`voices.json` (kept outside the repo) points each voice at a reference recording; `tools/make_voice.py` explains the format.
+Only changed lines are recorded again. Use only voices you have permission to copy.
