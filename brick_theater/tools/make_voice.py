@@ -4,11 +4,12 @@
     python tools/make_voice.py lines.json voices.json static/voice/<slug>
 
 voices.json lives outside the repo: {"Rex": {"ref": "/path/rex.wav"}, "Kak Brik": {"ref": [...], "spell_ref": "/path/a.wav"}, ...}
-ZONOS3 copies each reference voice; spelling ("Be, a, el, o, en. Balon!") uses VoxCPM2, which keeps every letter.
+ZONOS3 copies each reference voice; spelling ("Be, a, el, o, en. Balon!") uses VoxCPM2, which keeps every letter;
+a voice with "engine": "vox" uses it for everything (clearer for small children's voices).
 Several takes are made per line and the one a speech recogniser understands best, in the right voice, is kept.
 Safe to stop and rerun: finished clips are skipped. A 4th argument, a JSON list of clip ids, records just those again and tries harder. The .mp3 files are git-ignored, only the manifest of lengths is committed.
 """
-import json, re, subprocess, sys, tempfile
+import json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 import mlx.core as mx
 import numpy as np
@@ -20,6 +21,11 @@ from scipy.signal import butter, find_peaks, resample_poly, sosfiltfilt
 SR = 44100
 lines = json.loads(Path(sys.argv[1]).read_text()); cast = json.loads(Path(sys.argv[2]).read_text()); out = Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
 state = out / "takes.json"; done = json.loads(state.read_text()) if state.exists() else {}
+# a line already recorded for another episode (Kak Brik's and the children's stock phrases) is reused, not recorded again
+for other in out.parent.glob("*/takes.json"):
+    if other == state: continue
+    for k, v in json.loads(other.read_text()).items():
+        if k not in done and any(L["id"] == k for L in lines) and (other.parent / f"{k}.mp3").exists(): shutil.copy(other.parent / f"{k}.mp3", out / f"{k}.mp3"); done[k] = v
 retry = set(json.loads(Path(sys.argv[4]).read_text())) if len(sys.argv) > 4 else set()
 tmp = Path(tempfile.mkdtemp())
 zon = load("mlx-community/ZONOS3-Mini"); asr = load_model("mlx-community/whisper-large-v3-turbo-asr-fp16"); vox = None
@@ -86,7 +92,7 @@ def zonos(text, name, seed):
 def spell(text, name, seed):
     global vox
     if vox is None: vox = load("mlx-community/VoxCPM2-8bit")
-    mx.random.seed(seed); p = list(vox.generate(text=text, ref_audio=cast[name]["spell_ref"]))
+    mx.random.seed(seed); p = list(vox.generate(text=text, ref_audio=cast[name].get("spell_ref") or cast[name]["ref"], inference_timesteps=cast[name].get("steps", 10)))
     return resample_poly(np.array(mx.concatenate([q.audio.reshape(-1) for q in p]), np.float32), 147, 160).astype(np.float32)
 
 def wanted(text, spelled):
@@ -99,7 +105,7 @@ for n, L in enumerate(lines, 1):
     if f.exists() and L["id"] in done and L["id"] not in retry: continue
     text, name = L["text"], L["voice"]; spelled = L.get("kind") in ("eja", "suku"); nb = L.get("beats"); best = None
     for seed in range(31, 71) if L["id"] in retry else range(1, 21 if spelled else 11):
-        x = trim(spell(text, name, seed) if spelled else zonos(text, name, seed)); 
+        x = trim(spell(text, name, seed) if spelled or cast[name].get("engine") == "vox" else zonos(text, name, seed)); 
         if not spelled and len(re.findall(r"[.!?]+", text)) == 1 and len(text.split()) <= 2: x = first(x)
         sec = len(x) / SR
         if sec < .2: continue

@@ -60,9 +60,17 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
   // ---- host
   const mascot = B.minifig({ torso: C.orange, legs: 0x1f3d7a, arms: C.orange, hat: 'hardhat', face: 'smile', scale: 1.45, print: (x) => { x.fillStyle = '#fff'; x.font = 'bold 34px sans-serif'; x.fillText('ABC', 28, 70); } });
   scene.add(mascot); mascot.visible = false; mascot.position.set(x0 - 17, 0, 4); D.seen.add(mascot); tl.cast(mascot, 'Kak Brik'); tl.voices['Kak Brik'] = '#ffb35c';
+  // ---- two children who learn along: big sister answers the quiz, little brother guesses the picture
+  const kakak = B.minifig({ torso: C.pink, legs: 0x6a4bc4, arms: C.pink, hair: { style: 'pony', color: 0x1b1b1b }, face: 'smile', scale: 1.0 });
+  const adik = B.minifig({ torso: C.yellow, legs: 0x2f7fd6, arms: C.yellow, hair: { style: 'short', color: 0x1b1b1b }, face: 'smile', scale: 0.78 });
+  const kids = [[kakak, 'Kakak', '#ff9fc8', 25.2], [adik, 'Adik', '#ffe26a', 28.8]];
+  for (const [o, name, color, x] of kids) { scene.add(o); o.visible = false; o.position.set(x0 + x, 0, 5); D.seen.add(o); tl.cast(o, name); tl.voices[name] = color; }
+  const kidsIn = () => kids.forEach(([o, , , x]) => { D.put(o, x0 + x, 5, -0.45, 0); D.show(o); });
+  const kidsOut = () => kids.forEach(([o]) => D.hide(o));
+  const CHEERS = [[kakak, 'Hore! Aku bisa mengeja!'], [adik, 'Mau lagi! Mau lagi!'], [kakak, 'Seru sekali! Aku suka kata ini.'], [adik, 'Hore! Aku pintar!'], [kakak, 'Gampang! Ayo, satu kata lagi.']];
   const note = (i) => ({ f: NOTES[i % NOTES.length] });
   const STUDIO = { sky: 0x16203e, sun: 0xfff1dc, sunInt: 2.5, sunPos: [-24, 46, 38], hemi: 0.7, env: 0.5, exposure: 1.08 };
-  const CAM = { pos: [x0 + 0.5, 9, 44], look: [x0 + 0.5, 7.5, 0], fov: 36 };
+  const CAM = { pos: [x0 + 4.2, 9, 50], look: [x0 + 4.2, 7.5, 0], fov: 36 };
 
   const appear = (o, t, d = 0.35) => { tl.show(o, t); tl.size(o, { x: 1, y: 1, z: 1 }, t, d, 'outBack'); };
   const vanish = (o, t) => { tl.size(o, { x: 0.001, y: 0.001, z: 0.001 }, t, 0.01, 'linear'); tl.hide(o, t); };
@@ -113,13 +121,15 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
     const icon = makeIcon(spec.icon, 8); add(icon, 18, 1.2, 3); hidden(icon);
     // enter the studio
     D.sfx('whoosh'); D.place(room); D.mood({ ...STUDIO }); D.music('belajar');
-    D.put(mascot, x0 - 17, 4, 0.5, 0); D.show(mascot); D.cut(CAM.pos, CAM.look, CAM.fov);
+    D.put(mascot, x0 - 17, 4, 0.5, 0); D.show(mascot); kidsIn(); D.cut(CAM.pos, CAM.look, CAM.fov);
     const tIn = D.t; D.sfx('tada', 0.2, { vol: tl.voiceCast ? 0.4 : 0.8 }); D.chapter('Kata Hari Ini', '', 2.4);
     tl.fn(tIn, 400, (u, lt) => { icon.rotation.y = Math.sin(lt * 1.3) * 0.55; });
     // 1. meet the picture
     D.act(mascot, 'wave', 1.8); appear(icon, D.t + 0.4, 0.5); D.sfx('sparkle', 0.4);
     D.say(mascot, INTROS[lessonNo++ % INTROS.length], { anim: null, gap: 0.2 });
+    if (lessonNo === 1) D.say(kakak, 'Halo! Aku Kakak, ini Adik. Kami ikut belajar, ya!', { anim: 'wave' });
     D.act(mascot, 'point', 3.0); D.say(mascot, 'Coba tebak, ini gambar apa?', { anim: null, hold: 0.9 });
+    D.say(adik, `${cap1(say)}!`, { anim: 'cheer' });
     D.sfx('ding'); D.say(mascot, `Betul! Ini ${say}.`, { anim: 'cheer' });
     D.say(mascot, `Ayo kita eja kata ${word}!`, { anim: 'point' });
     // 2. spell it, one brick letter at a time
@@ -145,7 +155,8 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
       const count = D.voice('Kak Brik', 'Tiga, dua, satu!', { kind: 'hitung' }); D.cue(count);
       ['Tiga...', 'Dua...', 'Satu...'].forEach((w) => { tl.sfx('tick', D.t, { vol: 1.2 }); tl.say('', w, D.t, 1.0); D.t += 1.05; });
       vanish(slot, D.t); appear(Q, D.t, 0.45); tl.sfx('tada', D.t, { vol: 0.8 }); hop(Q, D.t + 0.4, 1.6);
-      D.say(mascot, `Betul! Hurufnya ${qy} (${NAMES[qy]}). Hebat!`, { anim: 'cheer', spoken: `Betul! Hurufnya ${NAMES[qy]}. Hebat!` });
+      D.say(kakak, `Aku tahu! Itu huruf ${qy}!`, { anim: 'cheer', spoken: `Aku tahu! Itu huruf ${NAMES[qy]}!` });
+    D.say(mascot, `Betul! Hurufnya ${qy} (${NAMES[qy]}). Hebat!`, { anim: 'cheer', spoken: `Betul! Hurufnya ${NAMES[qy]}. Hebat!` });
     }
     // 4. syllables
     const sy = syl.map((s) => s.replace('-', '').toLowerCase());
@@ -161,12 +172,13 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
       ls.forEach((L) => hop(L, t, 1.6)); tl.sfx('note', t, note(j * 2 + 1)); tl.say('', s, t, 1.1); D.t += 1.15;
     });
     if (!tl.voiceCast) { letters.forEach((L) => hop(L, D.t, 1.9)); D.sfx('tada'); tl.say('', word, D.t, 1.9); D.act(mascot, 'cheer', 1.6); D.t += 2.0; }
+    { const [o, line] = CHEERS[(lessonNo - 1) % CHEERS.length]; D.say(o, line, { anim: 'cheer' }); }
     // 5. one more thing about the word, then back to the story
     if (spec.fact) D.say(mascot, spec.fact, { anim: 'talk' });
     D.act(mascot, 'wave', 2.0); D.say(mascot, 'Yuk, kembali ke cerita!', { anim: null, gap: 0.2 });
     D.sfx('whoosh');
     // leave
-    letters.forEach((L) => vanish(L, D.t)); vanish(icon, D.t); D.hide(mascot);
+    letters.forEach((L) => vanish(L, D.t)); vanish(icon, D.t); D.hide(mascot); kidsOut();
     D.place(prev.loc); if (prev.mood) D.mood({ ...prev.mood }); if (prev.music !== undefined) D.music(prev.music); if (prev.shot) D.cut(prev.shot.pos, prev.shot.look, prev.shot.fov);
     D.t += 0.2; (tl.lessonWindows = tl.lessonWindows || []).push({ start: tStart, end: D.t });
     D.learned = D.learned || []; D.learned.push(spec);
@@ -177,7 +189,7 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
     if (!specs.length) return;
     const prev = { loc: D.loc, mood: D.lastMood, music: D.lastMusic, shot: D.shot }, tStart = D.t;
     D.sfx('whoosh'); D.place(room); D.mood({ ...STUDIO }); D.music('belajar');
-    D.put(mascot, x0 - 17, 4, 0.5, 0); D.show(mascot); D.cut(CAM.pos, CAM.look, CAM.fov);
+    D.put(mascot, x0 - 17, 4, 0.5, 0); D.show(mascot); kidsIn(); D.cut(CAM.pos, CAM.look, CAM.fov);
     D.sfx('tada', 0.2, { vol: tl.voiceCast ? 0.4 : 0.8 }); D.chapter('Ayo Ulangi!', '', 2.4);
     D.act(mascot, 'wave', 2.0); D.say(mascot, `Hebat! Hari ini kita belajar ${NUM[specs.length]} kata. Ayo kita ulangi bersama!`, { anim: null });
     specs.forEach((sp, k) => {
@@ -192,7 +204,8 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
       letters.forEach((L) => vanish(L, D.t)); vanish(icon, D.t); D.t += 0.15;
     });
     D.sfx('tada'); D.act(mascot, 'cheer', 2.4); D.say(mascot, 'Kamu pintar sekali! Sampai jumpa di cerita berikutnya!', { anim: null });
-    D.hide(mascot); D.place(prev.loc); if (prev.mood) D.mood({ ...prev.mood }); if (prev.music !== undefined) D.music(prev.music); if (prev.shot) D.cut(prev.shot.pos, prev.shot.look, prev.shot.fov);
+    D.act(kakak, 'wave', 2.0); D.say(adik, 'Dadah, teman-teman!', { anim: 'wave' });
+    D.hide(mascot); kidsOut(); D.place(prev.loc); if (prev.mood) D.mood({ ...prev.mood }); if (prev.music !== undefined) D.music(prev.music); if (prev.shot) D.cut(prev.shot.pos, prev.shot.look, prev.shot.fov);
     D.t += 0.2; (tl.lessonWindows = tl.lessonWindows || []).push({ start: tStart, end: D.t });
   }
   return { lesson, recap, mascot, room };
