@@ -63,14 +63,14 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
   // ---- two children who learn along: big sister answers the quiz, little brother guesses the picture
   const kakak = B.minifig({ torso: C.pink, legs: 0x6a4bc4, arms: C.pink, hair: { style: 'pony', color: 0x1b1b1b }, face: 'smile', scale: 1.0 });
   const adik = B.minifig({ torso: C.yellow, legs: 0x2f7fd6, arms: C.yellow, hair: { style: 'short', color: 0x1b1b1b }, face: 'smile', scale: 0.78 });
-  const kids = [[kakak, 'Kakak', '#ff9fc8', 25.2], [adik, 'Adik', '#ffe26a', 28.8]];
+  const kids = [[kakak, 'Kakak', '#ff9fc8', 24.4], [adik, 'Adik', '#ffe26a', 27.6]];
   for (const [o, name, color, x] of kids) { scene.add(o); o.visible = false; o.position.set(x0 + x, 0, 5); D.seen.add(o); tl.cast(o, name); tl.voices[name] = color; }
   const kidsIn = () => kids.forEach(([o, , , x]) => { D.put(o, x0 + x, 5, -0.45, 0); D.show(o); });
   const kidsOut = () => kids.forEach(([o]) => D.hide(o));
   const CHEERS = [[kakak, 'Hore! Aku bisa mengeja!'], [adik, 'Mau lagi! Mau lagi!'], [kakak, 'Seru sekali! Aku suka kata ini.'], [adik, 'Hore! Aku pintar!'], [kakak, 'Gampang! Ayo, satu kata lagi.']];
   const note = (i) => ({ f: NOTES[i % NOTES.length] });
   const STUDIO = { sky: 0x16203e, sun: 0xfff1dc, sunInt: 2.5, sunPos: [-24, 46, 38], hemi: 0.7, env: 0.5, exposure: 1.08 };
-  const CAM = { pos: [x0 + 4.2, 9, 50], look: [x0 + 4.2, 7.5, 0], fov: 36 };
+  const CAM = { pos: [x0 + 4.6, 9, 50], look: [x0 + 4.6, 7.5, 0], fov: 36 };
 
   const appear = (o, t, d = 0.35) => { tl.show(o, t); tl.size(o, { x: 1, y: 1, z: 1 }, t, d, 'outBack'); };
   const vanish = (o, t) => { tl.size(o, { x: 0.001, y: 0.001, z: 0.001 }, t, 0.01, 'linear'); tl.hide(o, t); };
