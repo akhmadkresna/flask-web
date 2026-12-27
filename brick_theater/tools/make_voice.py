@@ -6,6 +6,7 @@
 voices.json lives outside the repo: {"Rex": {"ref": "/path/rex.wav"}, "Kak Brik": {"ref": [...], "spell_ref": "/path/a.wav"}, ...}
 ZONOS3 copies each reference voice; spelling ("Be, a, el, o, en. Balon!") uses VoxCPM2, which keeps every letter;
 a voice with "engine": "vox" uses it for everything (clearer for small children's voices).
+"style": "very playful ..." directs a "vox" voice's acting (and the liveliest clear take wins); "deep": 0.68 makes the speaker's body bigger.
 Several takes are made per line and the one a speech recogniser understands best, in the right voice, is kept.
 Safe to stop and rerun: finished clips are skipped. A 4th argument, a JSON list of clip ids, records just those again and tries harder. The .mp3 files are git-ignored, only the manifest of lengths is committed.
 """
@@ -89,10 +90,25 @@ def zonos(text, name, seed):
     p = zon.generate(text=text, speaker_embedding=voices[name], lang_code="id", seed=seed, speed=cast[name].get("speed", 1.0))
     return np.array(mx.concatenate([q.audio.reshape(-1) for q in p]), np.float32)
 
+def lively(x):
+    """how much the pitch moves, in semitones"""
+    y = resample_poly(x, 160, 441); v = []
+    for i in range(0, len(y) - 640, 320):
+        z = y[i:i + 640] - y[i:i + 640].mean(); r = np.correlate(z, z, "full")[639:]
+        if r[0] < 640 * 1e-4: continue
+        k = 40 + int(np.argmax(r[40:320]))
+        if r[k] > .5 * r[0]: v.append(16000 / k)
+    return float(min(6, np.std(12 * np.log2(np.array(v) / np.median(v))))) if len(v) > 5 else 0
+
+def deepen(x, k):
+    w = tmp / "d.wav"; write(str(w), mx.array(x), SR)
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(w), "-af", f"asetrate={round(SR * k)},aresample={SR},atempo={.95 / k:.4f},bass=g=6:f=105", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32)
+
 def spell(text, name, seed):
     global vox
     if vox is None: vox = load("mlx-community/VoxCPM2-8bit")
-    mx.random.seed(seed); p = list(vox.generate(text=text, ref_audio=cast[name].get("spell_ref") or cast[name]["ref"], inference_timesteps=cast[name].get("steps", 10)))
+    mx.random.seed(seed); p = list(vox.generate(text=text, ref_audio=cast[name].get("spell_ref") or cast[name]["ref"], inference_timesteps=cast[name].get("steps", 10), **({"instruct": cast[name]["style"]} if cast[name].get("style") else {})))
     return resample_poly(np.array(mx.concatenate([q.audio.reshape(-1) for q in p]), np.float32), 147, 160).astype(np.float32)
 
 def wanted(text, spelled):
@@ -109,9 +125,11 @@ for n, L in enumerate(lines, 1):
         if not spelled and len(re.findall(r"[.!?]+", text)) == 1 and len(text.split()) <= 2: x = first(x)
         sec = len(x) / SR
         if sec < .2: continue
-        h = hear(x); wrong = min(edits(norm(h), w) for w in wanted(text, spelled)); like = cos(voices[name], embed(x)); m = beats(x) if spelled else []
+        like = cos(voices[name], embed(x)); life = lively(x) if cast[name].get("style") else 0
+        if cast[name].get("deep"): x = deepen(x, cast[name]["deep"]); sec = len(x) / SR
+        h = hear(x); wrong = min(edits(norm(h), w) for w in wanted(text, spelled)); m = beats(x) if spelled else []
         pace = sec / (nb if spelled else syllables(text)); odd = 0 if (.3 <= pace <= .5 if spelled else .09 <= pace <= .42 + .5 / syllables(text)) else 4
-        score = wrong * 3 - like * 10 + odd * 3 + (6 * abs(len(m) - nb) if spelled else 0)
+        score = wrong * 3 - like * 10 - life + odd * 3 + (6 * abs(len(m) - nb) if spelled else 0)
         if best is None or score < best[0]: best = (score, x, wrong, like, sec, m, h, seed, odd)
         ok = wrong <= max(1, len(norm(text)) // 25) and not odd and (not spelled or (len(m) == nb and like > .6))
         if ok and seed >= (3 if not spelled else 2) and (like > .55 or seed >= 5): break
