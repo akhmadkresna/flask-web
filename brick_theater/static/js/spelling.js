@@ -67,7 +67,7 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
   for (const [o, name, color, x] of kids) { scene.add(o); o.visible = false; o.position.set(x0 + x, 0, 5); D.seen.add(o); tl.cast(o, name); tl.voices[name] = color; }
   const kidsIn = () => kids.forEach(([o, , , x]) => { D.put(o, x0 + x, 5, -0.45, 0); D.show(o); });
   const kidsOut = () => kids.forEach(([o]) => D.hide(o));
-  const CHEERS = [[kakak, 'Hore! Aku bisa mengeja!'], [adik, 'Mau lagi! Mau lagi!'], [kakak, 'Seru sekali! Aku suka kata ini.'], [adik, 'Hore! Aku pintar!'], [kakak, 'Gampang! Ayo, satu kata lagi.']];
+  const CHEERS = [[kakak, 'Hore! Aku bisa mengeja!'], [adik, 'Mau lagi! Mau lagi!'], [kakak, 'Seru banget! Lagi, dong!'], [adik, 'Hore! Aku pintar!'], [kakak, 'Gampang, kan? Aku sudah bisa!']];
   const note = (i) => ({ f: NOTES[i % NOTES.length] });
   const STUDIO = { sky: 0x16203e, sun: 0xfff1dc, sunInt: 2.5, sunPos: [-24, 46, 38], hemi: 0.7, env: 0.5, exposure: 1.08 };
   const CAM = { pos: [x0 + 4.6, 9, 50], look: [x0 + 4.6, 7.5, 0], fov: 36 };
@@ -96,10 +96,10 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
     'Halo, teman-teman! Aku Kak Brik. Yuk, belajar kata baru!',
     'Kak Brik datang lagi! Siap mengeja?',
     'Ssst... dengarkan baik-baik, ya. Ada kata baru!',
-    'Waktunya belajar! Satu kata seru lagi.',
-    'Halo lagi! Ayo kita eja bersama.',
+    'Ayo, belajar lagi! Kali ini kata apa, ya?',
+    'Halo, ketemu lagi! Yuk, kita mengeja!',
     'Hore, kita belajar lagi! Siap?',
-    'Kak Brik di sini! Kata apa lagi, ya?',
+    'Ada kata baru lagi, nih! Siap?',
   ];
   let lessonNo = 0;
   // what Kak Brik says when spelling; tools/make_voice.py stores the time of every spoken beat with these clips
@@ -149,9 +149,9 @@ export function makeSpelling({ stage, tl, D, scene, x0 = 900 }) {
     // 3. the missing-letter game
     if (n >= 3 && spec.quiz !== false) {
       const qi = spec.quiz ?? (n > 3 ? 1 : 1), Q = letters[qi], slot = slotFor(Q); const qy = Q.userData.ch;
-      D.say(mascot, 'Main tebak-tebakan! Ada satu huruf yang bersembunyi.', { anim: 'point' });
+      D.say(mascot, 'Main tebak-tebakan, yuk! Ada satu huruf yang ngumpet.', { anim: 'point' });
       vanish(Q, D.t); appear(slot, D.t, 0.25); D.sfx('boing');
-      D.say(mascot, 'Huruf apa yang hilang? Ayo jawab!', { anim: 'talk', hold: 0.6 });
+      D.say(mascot, 'Ayo, huruf apa yang hilang?', { anim: 'talk', hold: 0.6 });
       const count = D.voice('Kak Brik', 'Tiga, dua, satu!', { kind: 'hitung' }); D.cue(count);
       ['Tiga...', 'Dua...', 'Satu...'].forEach((w) => { tl.sfx('tick', D.t, { vol: 1.2 }); tl.say('', w, D.t, 1.0); D.t += 1.05; });
       vanish(slot, D.t); appear(Q, D.t, 0.45); tl.sfx('tada', D.t, { vol: 0.8 }); hop(Q, D.t + 0.4, 1.6);
