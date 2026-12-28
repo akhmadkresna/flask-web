@@ -186,7 +186,7 @@ export class Player extends EventTarget {
   get duration() { return this.tl.duration; }
   _frame(dt) {
     if (this.playing) {
-      const prev = this.t; this.t = Math.min(this.duration, this.t + dt);
+      const prev = this.t; if (this._voiceLate(dt)) dt = 0; this.t = Math.min(this.duration, this.t + dt);
       for (const e of this.tl.events) if (e.t > prev && e.t <= this.t) this.sound.sfx(e.name, e.o);
       if (this.t >= this.duration) { this.playing = false; this.sound.stopMusic(); this.sound.stopVoice(); this.dispatchEvent(new Event('ended')); this.dispatchEvent(new Event('state')); }
       this._syncMusic(false); if (this.playing) this._syncVoice(false); this.dispatchEvent(new Event('time'));
@@ -208,10 +208,16 @@ export class Player extends EventTarget {
     if (seg?.cfg) this.sound.playMusic(seg.cfg, Math.round((this.t - seg.t) * seg.cfg.bpm / 30)); else this.sound.stopMusic();
   }
   // play the clip that belongs to this moment (joining mid-sentence after a seek or resume) and fetch the next ones
+  // a line whose clip is still downloading: hold the story for a moment (4 s at most) rather than lose its first words
+  _voiceLate(dt) {
+    const c = this.tl.voiceCues.find((q) => q.t > this.t && q.t <= this.t + dt); if (!c || this.sound.voiceReady(c.id)) { this._held = 0; return false; }
+    this._held = (this._held || 0) + dt; return this._held < 4;
+  }
   _syncVoice(force) {
     const cues = this.tl.voiceCues; if (!cues.length) return;
     const t = this.t, c = cues.find((q) => q.t <= t && t < q.t + q.d) || null;
-    if (force || c !== this._cue) { this._cue = c; if (c) this.sound.playVoice(c.id, t - c.t); else this.sound.stopVoice(); }
+    if (force || c !== this._cue) { this._cue = c; // a line always starts at its first sound and rings out by itself: cutting it at the exact second clips the last letter
+      if (c) this.sound.playVoice(c.id, !force && t - c.t < 0.4 ? 0 : t - c.t); else if (force) this.sound.stopVoice(); }
     if (force || Math.abs(t - (this._ahead ?? -99)) > 2) { this._ahead = t; this.sound.wantVoices(cues.filter((q) => q.t + q.d > t - 1 && q.t < t + 25).map((q) => q.id)); }
   }
   pause() { this.playing = false; this.sound.stopMusic(); this.sound.stopVoice(); this.dispatchEvent(new Event('state')); }

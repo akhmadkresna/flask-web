@@ -63,9 +63,16 @@ a.card:active { transform: translateY(2px); }
 /* watch page */
 .eptitle { font-size: clamp(1.2rem, 3.4vw, 1.9rem); margin: 6px 0 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .player { background: #0b1226; border-radius: var(--radius); overflow: hidden; box-shadow: 0 8px 0 #060a18, 0 22px 40px #0006; }
-.player:fullscreen { display: flex; flex-direction: column; justify-content: center; border-radius: 0; background: #000; }
+.player.full { --w: 100vw; --h: 100vh; --h: 100dvh; position: fixed; z-index: 1000; left: 0; top: 0; width: var(--w); height: var(--h); margin: 0; border-radius: 0; background: #000; display: grid; place-items: center; }
+.player.full .stage { width: min(var(--w), calc(var(--h) * 16 / 9)); max-height: none; margin: 0; }
+.player.full .controls { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#0000, #000c); transition: opacity .3s; }
+.player.full.idle .controls { opacity: 0; pointer-events: none; }
+.player.full .caption { transition: bottom .3s; } .player.full:not(.idle) .caption { bottom: max(6%, 78px); }
+.player.full.idle { cursor: none; }
+.nofscroll, .nofscroll body { overflow: hidden; }
+.awake { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .stage { position: relative; aspect-ratio: 16 / 9; background: #9fd4ff; width: 100%; max-height: 78vh; margin: 0 auto; container-type: inline-size; }
-.player:fullscreen .stage { max-height: calc(100vh - 76px); width: min(100vw, calc((100vh - 76px) * 16 / 9)); }
+@media (orientation: portrait) and (max-width: 600px) { .player.full:not(:fullscreen) { --w: 100vh; --w: 100dvh; --h: 100vw; left: 100vw; transform-origin: 0 0; transform: rotate(90deg); } }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .overlay { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; gap: 10px; }
 .overlay[hidden], .caption[hidden], .bubble[hidden] { display: none; }
@@ -94,7 +101,7 @@ a.card:active { transform: translateY(2px); }
 .ctl { width: 52px; height: 52px; border-radius: 16px; border: 0; background: var(--yellow); color: #20170a; font-size: 1.35rem; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #b58f00; flex: none; font-family: inherit; }
 .ctl:active { transform: translateY(3px); box-shadow: 0 1px 0 #b58f00; }
 .ctl.sm { width: 44px; height: 44px; background: #ffffff1f; color: #fff; box-shadow: 0 4px 0 #0005; font-size: 1.1rem; }
-.ctl.sm:not(.on) { opacity: .45; }
+.ctl.sm:not(.on):not(#full):not(#restart) { opacity: .45; }
 #seek { flex: 1; min-width: 0; accent-color: var(--yellow); height: 34px; }
 .time { min-width: 64px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 

@@ -2,6 +2,7 @@ import { Stage, Timeline, Player } from './engine.js';
 import { Sound } from './audio.js';
 import { ReactionRecorder } from './recorder.js';
 import { fixDuration, fmt } from './util.js';
+import { Awake } from './awake.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.querySelector('.watchwrap'), slug = root.dataset.slug, title = root.dataset.title;
@@ -18,7 +19,7 @@ try {
   try { tl.baked = (await import(`./episodes/${slug}.baked.js`)).default; } catch { /* none yet: the episode audits itself */ }
   if (mod.voiced) try { tl.voiceClips = (await import(`/static/voice/${slug}.js`)).default; sound.voiceBase = `/static/voice/${slug}`; } catch { /* not recorded yet: silent, captions only */ }
   mod.build(stage, tl);
-  $('voice').hidden = !tl.voiceCues.length;
+  $('voice').hidden = !tl.voiceCues.length; sound.preloadVoices(tl.voiceCues.filter((q) => q.t < 20).map((q) => q.id));
   player = new Player(stage, tl, sound);
 } catch (e) {
   console.error(e);
@@ -34,7 +35,9 @@ window.brick = { player, tl, stage }; // handy for debugging in the console
 document.documentElement.dataset.ready = '1';
 
 // ---------- player UI ----------
+const awake = new Awake(stageEl);
 const sync = () => {
+  player.playing || recording ? awake.on() : awake.off(); showControls();
   $('pp').textContent = player.playing ? '❚❚' : '▶';
   if (player.playing) { $('bigplay').hidden = true; $('endcard').hidden = true; }
 };
@@ -55,6 +58,11 @@ player.afterRender = (cap) => {
   if (recording) rec.composite(canvas, cap, tl.voices);
 };
 
+// in full screen the buttons lie over the picture and slip away while it plays
+let idle = null;
+function showControls() { const f = $('player'); f.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { if (player.playing) f.classList.add('idle'); }, 3000); }
+for (const e of ['pointermove', 'pointerdown', 'keydown', 'input']) addEventListener(e, showControls);
+
 async function startPlayback() {
   sound.init();
   if ($('film').checked && rec.ready && !recording) return countdownThenFilm();
@@ -70,15 +78,21 @@ const toggleBtn = (id, fn) => { $(id).onclick = () => { const on = !$(id).classL
 toggleBtn('music', (on) => { sound.init(); sound.setMusic(on); });
 toggleBtn('voice', (on) => { sound.init(); sound.setVoice(on); });
 toggleBtn('sfx', (on) => { sound.init(); sound.setSfx(on); });
-const FS = $('player'); const canFS = FS.requestFullscreen || FS.webkitRequestFullscreen;
-if (!canFS) $('full').hidden = true;
-$('full').onclick = () => (document.fullscreenElement || document.webkitFullscreenElement ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (FS.requestFullscreen || FS.webkitRequestFullscreen).call(FS));
-document.addEventListener('fullscreenchange', () => { stage.resize(); player.render(); });
+// real full screen where the browser has it; iPhones don't, so there the player fills the whole page instead (turned sideways if the phone is upright)
+const FS = $('player'), realFS = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fill = (on) => { FS.classList.toggle('full', on); document.documentElement.classList.toggle('nofscroll', on); $('full').textContent = on ? '✕' : '⛶'; $('full').setAttribute('aria-label', on ? 'Keluar dari layar penuh' : 'Layar penuh'); if (on) scrollTo(0, 0); showControls(); stage.resize(); player.render(); };
+$('full').onclick = async () => {
+  if (realFS()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  if (FS.classList.contains('full')) return fill(false);
+  const ask = FS.requestFullscreen || FS.webkitRequestFullscreen;
+  try { if (!ask) throw 0; await ask.call(FS); await screen.orientation?.lock?.('landscape').catch(() => {}); } catch { fill(true); }
+};
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => fill(!!realFS()));
 addEventListener('keydown', (e) => {
   if (e.target.matches('input[type=text],input:not([type]),textarea')) return;
   if (e.code === 'Space' && !e.target.matches('button,input[type=checkbox]')) { e.preventDefault(); $('pp').click(); }
   else if (e.code === 'ArrowRight') player.seek(player.t + 5); else if (e.code === 'ArrowLeft') player.seek(player.t - 5);
-  else if (e.key === 'f') $('full').click();
+  else if (e.key === 'f') $('full').click(); else if (e.key === 'Escape' && FS.classList.contains('full') && !realFS()) fill(false);
 });
 if (root.dataset.next) { const n = $('nextep'); n.hidden = false; n.href = '/watch/' + root.dataset.next; n.textContent = 'Episode berikutnya ▶'; }
 sync();

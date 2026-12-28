@@ -63,7 +63,12 @@ def cos(a, b): return float(a @ b / np.linalg.norm(a) / np.linalg.norm(b))
 
 def trim(x):
     m = np.abs(x).max(); i = np.where(np.abs(x) > max(0.008, m * 0.03))[0]
-    return x[max(0, i[0] - 900):i[-1] + 3500] if len(i) else x[:1]
+    return x[max(0, i[0] - 1300):i[-1] + 6000] if len(i) else x[:1]
+
+def cut(x):
+    """does the voice stop dead at the end, in the middle of a sound? (the engines sometimes end a take too early)"""
+    w = int(SR * .03); db = lambda a: 20 * np.log10(np.sqrt((a ** 2).mean()) + 1e-6); e = [db(x[i:i + w]) for i in range(0, len(x) - w, w)]
+    return len(e) < 3 or db(x[-w:]) - np.percentile(e, 95) > -24
 
 def first(x):
     """only the first phrase of a short line: the voice sometimes babbles on after a pause"""
@@ -126,22 +131,23 @@ for n, L in enumerate(lines, 1):
         sec = len(x) / SR
         if sec < .2: continue
         like = cos(voices[name], embed(x)); life = lively(x) if cast[name].get("style") else 0
+        stub = cut(x)
         if cast[name].get("deep"): x = deepen(x, cast[name]["deep"]); sec = len(x) / SR
         h = hear(x); wrong = min(edits(norm(h), w) for w in wanted(text, spelled)); m = beats(x) if spelled else []
-        pace = sec / (nb if spelled else syllables(text)); odd = 0 if (.3 <= pace <= .5 if spelled else .09 <= pace <= .42 + .5 / syllables(text)) else 4
-        score = wrong * 3 - like * 10 - life + odd * 3 + (6 * abs(len(m) - nb) if spelled else 0)
-        if best is None or score < best[0]: best = (score, x, wrong, like, sec, m, h, seed, odd)
-        ok = wrong <= max(1, len(norm(text)) // 25) and not odd and (not spelled or (len(m) == nb and like > .6))
+        pace = sec / (nb if spelled else syllables(text)); slow = .17 if name == "Narator" and re.match(r"(Bab|Episode) ", text) else .09; odd = 0 if (.3 <= pace <= .5 if spelled else slow <= pace <= .42 + .5 / syllables(text)) else 4
+        score = wrong * 3 - like * 10 - life + odd * 3 + 12 * stub + (6 * abs(len(m) - nb) if spelled else 0)
+        if best is None or score < best[0]: best = (score, x, wrong, like, sec, m, h, seed, odd, stub)
+        ok = wrong <= max(1, len(norm(text)) // 25) and not odd and not stub and (not spelled or (len(m) == nb and like > .6))
         if ok and seed >= (3 if not spelled else 2) and (like > .55 or seed >= 5): break
-    _, x, wrong, like, sec, m, h, seed, odd = best
+    _, x, wrong, like, sec, m, h, seed, odd, stub = best; k = int(SR * .03); x = x.copy(); x[-k:] *= np.linspace(1, 0, k)
     w = tmp / "o.wav"; write(str(w), mx.array(x), SR)
     # short clips: measure loudness, then one plain gain (loudnorm would pump and pad)
     r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(w), "-af", "apad=pad_dur=1,volumedetect,ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
     lufs = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r)[-1]); gain = float(np.clip(-17 - lufs, -12, 24))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(w), "-af", f"volume={gain:.1f}dB,alimiter=limit=0.8:level=0", "-ac", "1", "-ar", str(SR), "-b:a", "80k", str(f)], check=True)
-    done[L["id"]] = {"d": round(sec, 2), **({"m": m} if spelled and len(m) == nb else {}), "voice": name, "text": text, "wrong": wrong, "like": round(like, 2), "heard": h, "seed": seed, "odd": odd, "beats": len(m)}
+    done[L["id"]] = {"d": round(sec, 2), **({"m": m} if spelled and len(m) == nb else {}), "voice": name, "text": text, "wrong": wrong, "like": round(like, 2), "heard": h, "seed": seed, "odd": odd, "cut": bool(stub), "beats": len(m)}
     state.write_text(json.dumps(done, ensure_ascii=False, indent=0))
-    print(f"{n}/{len(lines)} {name} wrong {wrong} like {like:.2f} {sec:.1f}s take {seed}{' ODD' if odd else ''}{f' beats {len(m)}/{nb}' if spelled else ''} | {text} | {h}", flush=True)
+    print(f"{n}/{len(lines)} {name} wrong {wrong} like {like:.2f} {sec:.1f}s take {seed}{' ODD' if odd else ''}{' CUT' if stub else ''}{f' beats {len(m)}/{nb}' if spelled else ''} | {text} | {h}", flush=True)
 ids = {L["id"] for L in lines}
 man = {k: ({"d": v["d"], "m": v["m"]} if "m" in v else {"d": v["d"]}) for k, v in done.items() if k in ids}
 Path(str(out) + ".js").write_text("// lengths (s) and spelling beats of the voice clips - made by tools/make_voice.py\nexport default " + json.dumps(man, separators=(",", ":")).replace("},", "},\n") + ";\n")

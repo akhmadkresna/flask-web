@@ -1,7 +1,7 @@
 // Tiny synth: sound effects + looping chiptune-ish music. No audio files needed.
 // Everything is routed to the speakers AND to `recordStream`, so reaction videos include the episode sound.
 export class Sound {
-  constructor() { this.ctx = null; this.musicOn = true; this.sfxOn = true; this.voiceOn = true; this._timer = null; this.voiceBase = null; this._clips = new Map(); this._vo = 0; }
+  constructor() { this.ctx = null; this.musicOn = true; this.sfxOn = true; this.voiceOn = true; this._timer = null; this.voiceBase = null; this._clips = new Map(); this._raw = new Map(); this._ready = new Set(); this._vo = 0; }
 
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
@@ -28,18 +28,22 @@ export class Sound {
   // --- voice-over clips (static/voice/<slug>/<id>.mp3) ---
   _clip(id) {
     if (!this._clips.has(id)) {
-      const p = fetch(`${this.voiceBase}/${id}.mp3`).then((r) => { if (!r.ok) throw new Error('voice clip ' + r.status); return r.arrayBuffer(); }).then((b) => this.ctx.decodeAudioData(b));
-      p.catch(() => this._clips.delete(id)); this._clips.set(id, p);
+      const p = (this._raw.get(id) || this._fetch(id)).then((b) => this.ctx.decodeAudioData(b)); this._raw.delete(id);
+      p.then(() => this._ready.add(id), () => this._clips.delete(id)); this._clips.set(id, p);
     }
     return this._clips.get(id);
   }
+  _fetch(id) { return fetch(`${this.voiceBase}/${id}.mp3`).then((r) => { if (!r.ok) throw new Error('voice clip ' + r.status); return r.arrayBuffer(); }); }
+  // before the first tap there is no audio context yet: download the opening clips so the first words are not late
+  preloadVoices(ids) { if (this.voiceBase) ids.forEach((id) => { const p = this._fetch(id); p.catch(() => this._raw.delete(id)); this._raw.set(id, p); }); }
+  voiceReady(id) { return !this.voiceOn || !this.ctx || !this.voiceBase || this._ready.has(id); }
   // keep only the clips needed soon: a whole episode decoded at once would be too much memory for a phone
-  wantVoices(ids) { if (!this.ctx || !this.voiceBase) return; const keep = new Set(ids); for (const k of this._clips.keys()) if (!keep.has(k)) this._clips.delete(k); ids.forEach((id) => this._clip(id).catch(() => {})); }
+  wantVoices(ids) { if (!this.ctx || !this.voiceBase) return; const keep = new Set(ids); for (const k of this._clips.keys()) if (!keep.has(k)) { this._clips.delete(k); this._ready.delete(k); } ids.forEach((id) => this._clip(id).catch(() => {})); }
   _duck(on) { if (this.duck) this.duck.gain.setTargetAtTime(on ? 0.4 : 1, this.ctx.currentTime, on ? 0.06 : 0.25); }
   async playVoice(id, offset = 0) {
     this.stopVoice(); if (!this.ctx || !this.voiceBase) return;
     const me = this._vo, t0 = this.ctx.currentTime; let buf; try { buf = await this._clip(id); } catch (e) { console.warn(e); return; }
-    const off = offset + (this.ctx.currentTime - t0); if (me !== this._vo || off >= buf.duration) return;
+    const late = this.ctx.currentTime - t0, off = offset + (late < 0.4 ? 0 : late); if (me !== this._vo || off >= buf.duration) return;
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = buf; s.connect(g); g.connect(this.voiceBus);
     s.start(0, off); this._voice = { s, g }; if (this.voiceOn) this._duck(true);
     s.onended = () => { if (this._voice?.s === s) { this._voice = null; this._duck(false); } };
