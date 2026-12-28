@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 const [slug, file] = process.argv.slice(2), path = new URL(`../static/js/episodes/${slug}.js`, import.meta.url);
 const src = fs.readFileSync(path, 'utf8'), start = src.search(/D\.chapter\(/);
-const RE = /(?:\[(\w+), |D\.(narrate|shout|chapter)\(|(fact): )("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')(?:, ("(?:[^"\\]|\\.)*"))?(?:, [\d.]+, '([^']+)')?/g;
+const RE = /(?:(?:\[|D\.say\()(\w+), |D\.(narrate|shout|chapter)\(|(fact): )("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')(?:, ("(?:[^"\\]|\\.)*"))?(?:, [\d.]+, '([^']+)')?/g;
 const val = (q) => (q[0] === '"' ? JSON.parse(q) : q.slice(1, -1).replace(/\\'/g, "'"));
 const edits = file ? new Map(fs.readFileSync(file, 'utf8').split('\n').filter((l) => /^\d+\|/.test(l)).map((l) => [+l.slice(0, l.indexOf('|')), l.slice(l.indexOf('|') + 1).trim()])) : null;
 let n = 0, used = 0;

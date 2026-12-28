@@ -130,6 +130,8 @@ brick_theater/
 3. `tools/make_thumbs.sh` (needs the app running + Playwright) makes the card picture — add the slug
    and a poster time at the top of that script.
 
+**Read `tools/EPISODE_GUIDE.md` first** when writing or changing an episode, and run `node tools/check.mjs <slug>` before showing it.
+
 Dev extras: `BRICK_DEV=1 python app.py` adds a hidden `/watch/_lab` page showing every character;
 `node tools/shoot.mjs <slug> 5,12,30 outdir` screenshots an episode at those seconds;
 `node tools/e2e.mjs` runs the whole watch → record → save → delete flow with a fake webcam;

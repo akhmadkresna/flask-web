@@ -2,10 +2,11 @@
 //   node tools/bake.mjs [slug ...]      (app running; rerun after editing an episode)
 // Writes static/js/episodes/<slug>.baked.js. A stale file (script edited since) is ignored with a console warning.
 import { createRequire } from 'node:module';
+import { EPISODES } from './episodes.mjs';
 import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:5050';
-const slugs = process.argv.length > 2 ? process.argv.slice(2) : ['runaway-pizza', 'rocket-pup', 'dino-party', 'new-year'];
+const slugs = process.argv.length > 2 ? process.argv.slice(2) : EPISODES;
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 for (const slug of slugs) {
   const p = await b.newPage({ viewport: { width: 640, height: 480 } }); const errs = [];

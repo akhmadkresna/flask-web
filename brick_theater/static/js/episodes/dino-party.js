@@ -125,7 +125,7 @@ export function build(stage, tl) {
   D.music('lullaby'); D.place(valley); D.mood(GOLD); D.hide(dee); D.hide(mia); D.hide(leo);
   D.enter(rex, -4, 4, 0.5, 0.2); const wSad1 = D.open(rex, 'sad');
   D.wide([-4, 14, 64], [-8, 7, 0], { fov: 36, drift: 8, to: [-2, 12, 54] });
-  D.narrate("Nun jauh di sana, di lembah yang sepi, ada seekor dinosaurus. Namanya Rex.", { gap: 0.2 });
+  D.narrate("Jauh di sana, di lembah yang sepi, ada seekor dinosaurus. Namanya Rex.", { gap: 0.2 });
   D.frame([rex], { dist: 40, lookH: 8, h: 8, side: 0.2 });
   sc([rex, "Graaar...", { anim: null }]);
   D.shout("(Rex tinggal sendirian. Nggak punya teman main.)", 3.2); D.sfx('sparkle');
@@ -194,7 +194,7 @@ export function build(stage, tl) {
   D.shout("BOING!", 1.6, 'Jamur'); D.sfx('boing', 0.8);
   sc([rex, "WAAAAAAH!", { anim: null }]);
   D.sfx('boing'); D.tl.move(rex, { y: 18, x: 22 }, D.t, 1.2, 'out'); D.tl.move(rex, { y: 0.2, x: 26 }, D.t + 1.2, 1.2, 'in'); D.act(rex, 'scared', 2.4);
-  sc([rex, "Tolooong! Aku nggak bisa berhenti!", { anim: null }], [pip, "Awas! Rem, Rex! Rem!", { anim: null }]);
+  sc([rex, "Tolooong! Aku nggak bisa berhenti!", { anim: null }], [pip, "Awas, Rex! Berhenti!", { anim: null }]);
   D.sfx('thud'); D.shake(0.7, 0.5); D.sfx('boing', 0.6);
   sc([rex, "Aduh... kepalaku muter-muter."], [pip, "Hahaha, keren! Lagi, dong!"]);
   sc([rex, "Nggak mau, ah!", { face: 'laugh' }], [pip, "Tapi seru, kan? Ayo, ngaku!"], [rex, "Hehe... iya, sih. Seru.", { face: 'wink' }]);

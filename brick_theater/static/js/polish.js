@@ -94,16 +94,16 @@ const isMoving = (a, t) => a.userData.windows?.some((w) => MOVING.has(w.type) &&
 
 function subjectsFor(ctx, c) {
   const out = [], text = c.text;
-  for (const a of ctx.actors()) { if (a.name === c.who) continue; if (new RegExp(`\\b${esc(a.name)}\\b`, 'i').test(text)) out.push({ obj: a, label: a.name }); }
+  for (const a of ctx.actors()) { if (a.name === c.who) continue; if (new RegExp(`\\b${esc(a.name)}(?:nya)?\\b`, 'i').test(text)) out.push({ obj: a, label: a.name }); }
   for (const s of ctx.tl.subjects) {
     const objs = [].concat(s.obj); if (!objs.some(worldVisible)) continue;
-    if (s.words.some((w) => new RegExp(`\\b${esc(w)}\\b`, 'i').test(text))) out.push({ obj: objs.filter(worldVisible), label: s.words[0] });
+    if (s.words.some((w) => new RegExp(`\\b${esc(w)}(?:nya)?\\b`, 'i').test(text))) out.push({ obj: objs.filter(worldVisible), label: s.words[0] });
   }
   return out;
 }
 function listenerFor(ctx, actor, prevWho, text) {
   const others = ctx.actors().filter((a) => a !== actor);
-  const named = others.find((a) => new RegExp(`\\b${esc(a.name)}\\b`, 'i').test(text)); if (named) return named;
+  const named = others.find((a) => new RegExp(`\\b${esc(a.name)}(?:nya)?\\b`, 'i').test(text)); if (named) return named;
   const near = (a) => Math.hypot(a.position.x - actor.position.x, a.position.z - actor.position.z);
   const prev = prevWho && others.find((a) => a.name === prevWho);
   if (prev && near(prev) < 30) return prev;
