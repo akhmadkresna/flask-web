@@ -179,15 +179,15 @@ export function build(stage, tl) {
   sc([rex, "Pip, tungguin aku!"], [pip, "Ayo, kejar aku kalau bisa!"]);
 
   // =====================================================  CH 4 — THE BOUNCY MUSHROOMS
-  D.chapter("Bab 3", "Jamur yang Mental-Mental", 2.8);
+  D.chapter("Bab 3", "Jamur Trampolin", 2.8);
   D.music('sneaky');
   D.put(rex, -26, 8, Math.PI / 2); D.put(pip, -20, 9, 1.2, 0); D.cut([-8, 12, 50], [-8, 6, 8], 36);
   D.go(rex, 4, 8, 7.0); D.act(rex, 'walk', 7.0); stomp(8, 0.5);
   D.tl.walk(pip, 6, 9, D.t, 2.5, { kind: 'hop' }); D.act(pip, 'fly', 2.5);
   D.narrate("Di tengah jalan, ada tiga jamur besar. Jamurnya kenyal sekali!", { gap: 0.2 });
-  sc([pip, "Awas, jangan diinjak! Nanti kamu mental!", { anim: null }]);
-  D.act(rex, 'wow', 1.6); sc([rex, "Hah? Mental gimana?"]);
-  sc([pip, "Kemarin ada tupai nginjak jamur itu. Dia mental sampai ke bulan!"], [rex, "Ke bulan?! Terus pulangnya gimana?"], [pip, "Hehehe... bercanda! Cuma sampai ke atas pohon, kok."]);
+  sc([pip, "Awas, jangan diinjak! Nanti kamu terpental!", { anim: null }]);
+  D.act(rex, 'wow', 1.6); sc([rex, "Hah? Terpental gimana?"]);
+  sc([pip, "Kemarin ada tupai nginjak jamur itu. Dia terpental sampai ke bulan!"], [rex, "Ke bulan?! Terus pulangnya gimana?"], [pip, "Hehehe... bercanda! Cuma sampai ke atas pohon, kok."]);
   D.tl.walk(rex, 12, 8, D.t, 1.4); D.act(rex, 'walk', 1.4);
   sc([rex, "Aku lewat pinggir saja, deh. Pelan-pelan. Kaki kiri... kaki kanan..."]);
   D.sfx('boing'); D.shake(0.8, 0.45); D.tl.move(rex, { y: 14 }, D.t, 1.0, 'out'); D.tl.move(rex, { y: 0.2 }, D.t + 1.0, 1.0, 'in'); D.act(rex, 'scared', 2.0);
