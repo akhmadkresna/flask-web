@@ -40,10 +40,10 @@ export class Sound {
   // keep only the clips needed soon: a whole episode decoded at once would be too much memory for a phone
   wantVoices(ids) { if (!this.ctx || !this.voiceBase) return; const keep = new Set(ids); for (const k of this._clips.keys()) if (!keep.has(k)) { this._clips.delete(k); this._ready.delete(k); } ids.forEach((id) => this._clip(id).catch(() => {})); }
   _duck(on) { if (this.duck) this.duck.gain.setTargetAtTime(on ? 0.4 : 1, this.ctx.currentTime, on ? 0.06 : 0.25); }
-  async playVoice(id, offset = 0) {
+  async playVoice(id, offset = () => 0) {   // offset(): where in the line the story is by the time the clip is ready
     this.stopVoice(); if (!this.ctx || !this.voiceBase) return;
-    const me = this._vo, t0 = this.ctx.currentTime; let buf; try { buf = await this._clip(id); } catch (e) { console.warn(e); return; }
-    const late = this.ctx.currentTime - t0, off = offset + (late < 0.4 ? 0 : late); if (me !== this._vo || off >= buf.duration) return;
+    const me = this._vo; let buf; try { buf = await this._clip(id); } catch (e) { console.warn(e); return; }
+    const off = offset(); if (me !== this._vo || off >= buf.duration) return;
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = buf; s.connect(g); g.connect(this.voiceBus);
     s.start(0, off); this._voice = { s, g }; if (this.voiceOn) this._duck(true);
     s.onended = () => { if (this._voice?.s === s) { this._voice = null; this._duck(false); } };

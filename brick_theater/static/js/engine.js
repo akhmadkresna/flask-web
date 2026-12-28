@@ -210,14 +210,14 @@ export class Player extends EventTarget {
   // play the clip that belongs to this moment (joining mid-sentence after a seek or resume) and fetch the next ones
   // a line whose clip is still downloading: hold the story for a moment (4 s at most) rather than lose its first words
   _voiceLate(dt) {
-    const c = this.tl.voiceCues.find((q) => q.t > this.t && q.t <= this.t + dt); if (!c || this.sound.voiceReady(c.id)) { this._held = 0; return false; }
+    const c = this.tl.voiceCues.find((q) => q.t > this.t - 0.05 && q.t <= this.t + dt); if (!c || this.sound.voiceReady(c.id)) { this._held = 0; return false; }
     this._held = (this._held || 0) + dt; return this._held < 4;
   }
   _syncVoice(force) {
     const cues = this.tl.voiceCues; if (!cues.length) return;
     const t = this.t, c = cues.find((q) => q.t <= t && t < q.t + q.d) || null;
     if (force || c !== this._cue) { this._cue = c; // a line always starts at its first sound and rings out by itself: cutting it at the exact second clips the last letter
-      if (c) this.sound.playVoice(c.id, !force && t - c.t < 0.4 ? 0 : t - c.t); else if (force) this.sound.stopVoice(); }
+      if (c) this.sound.playVoice(c.id, () => (this.t - c.t < 0.4 ? 0 : this.t - c.t)); else if (force) this.sound.stopVoice(); }
     if (force || Math.abs(t - (this._ahead ?? -99)) > 2) { this._ahead = t; this.sound.wantVoices(cues.filter((q) => q.t + q.d > t - 1 && q.t < t + 25).map((q) => q.id)); }
   }
   pause() { this.playing = false; this.sound.stopMusic(); this.sound.stopVoice(); this.dispatchEvent(new Event('state')); }
