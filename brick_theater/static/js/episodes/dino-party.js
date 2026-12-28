@@ -194,7 +194,9 @@ export function build(stage, tl) {
   D.shout("BOING!", 1.6, 'Jamur'); D.sfx('boing', 0.8);
   sc([rex, "WAAAAAAH!", { anim: null }]);
   D.sfx('boing'); D.tl.move(rex, { y: 18, x: 22 }, D.t, 1.2, 'out'); D.tl.move(rex, { y: 0.2, x: 26 }, D.t + 1.2, 1.2, 'in'); D.act(rex, 'scared', 2.4);
-  sc([rex, "Tolooong! Aku nggak bisa berhenti!", { anim: null }], [pip, "Awas, Rex! Berhenti!", { anim: null }]);
+  D.tl.walk(pip, 18.5, 11, D.t + 0.4, 2.0, { kind: 'hop' });   // Pip chases along, so both fit in the next shot
+  sc([rex, "Tolooong! Aku nggak bisa berhenti!", { anim: null }]);
+  D.cut([18, 9, 40], [22.5, 4.5, 8], 34); sc([pip, "Awas, Rex! Berhenti!", { anim: null }]);
   D.sfx('thud'); D.shake(0.7, 0.5); D.sfx('boing', 0.6);
   sc([rex, "Aduh... kepalaku muter-muter."], [pip, "Hahaha, keren! Lagi, dong!"]);
   sc([rex, "Nggak mau lagi!", { face: 'laugh' }], [pip, "Tapi seru, kan? Ayo, ngaku!"], [rex, "Hehe... iya, sih. Seru.", { face: 'wink' }]);
@@ -225,9 +227,9 @@ export function build(stage, tl) {
   D.act(rex, 'scared', 3.0); sc([rex, "Waduh, jembatannya patah!", { anim: 'scared' }], [pip, "Tenang, tenang! Aku cari akal dulu!", { anim: null }]);
   D.act(pip, 'fly', 2.6); D.sfx('squeak');
   sc([pip, "Pegangan yang kuat! Jangan lihat ke bawah!"], [rex, "Sudah telanjur lihat! Tinggi banget!"], [pip, "Rex, pakai ekormu!"]);
-  D.cut([-6, 10, 28], [-4, 4, -2], 34); D.sfx('whoosh');
+  D.cut([-6, 10, 28], [-4, 4, -2], 34); D.sfx('whoosh'); D.tl.move(pip, { y: 5 }, D.t, 0.8, 'out'); D.act(pip, 'fly', 6);   // up to where Rex can see Pip
   sc([rex, "Hah? Ekorku?"], [pip, "Iya! Ekormu kan panjang. Jadikan jembatan!"], [rex, "Oh iya! Pintar banget kamu, Pip!"]);
-  D.tl.turn(rex, { y: Math.PI / 2 }, D.t, 0.5, 'out'); D.tl.move(rex, { x: 14, z: -2 }, D.t, 3.0, 'inOut'); D.act(rex, 'walk', 3.0); D.tl.walk(pip, 14, 10.5, D.t, 3.0, { kind: 'hop' }); stomp(4, 0.7);
+  D.tl.turn(rex, { y: Math.PI / 2 }, D.t, 0.5, 'out'); D.tl.move(rex, { x: 14, z: -2 }, D.t, 3.0, 'inOut'); D.act(rex, 'walk', 3.0); D.tl.move(pip, { y: 0 }, D.t, 0.8, 'in'); D.tl.walk(pip, 14, 10.5, D.t, 3.0, { kind: 'hop' }); stomp(4, 0.7);
   D.shout("Wiiii! Goyang! Goyang!", 2.2, 'Rex'); D.sfx('boing');
   D.act(rex, 'roar', 1.2); D.sfx('roar'); D.shake(1.0, 0.3);
   sc([rex, "Hore, berhasil! Aku sudah sampai!", { anim: 'cheer' }]);

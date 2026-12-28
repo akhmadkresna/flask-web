@@ -24,7 +24,7 @@ EPISODES = [
         "number": 3,
         "title": "Rex Ingin Ikut Pesta",
         "blurb": "Ada dinosaurus besar datang ke pesta! Eh, ternyata dia pemalu...",
-        "length": "18:26",
+        "length": "18:18",
         "color": "#2a9d4a",
         "emoji": "🦖",
     },
