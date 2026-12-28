@@ -197,7 +197,7 @@ export function build(stage, tl) {
   sc([rex, "Tolooong! Aku nggak bisa berhenti!", { anim: null }], [pip, "Awas, Rex! Berhenti!", { anim: null }]);
   D.sfx('thud'); D.shake(0.7, 0.5); D.sfx('boing', 0.6);
   sc([rex, "Aduh... kepalaku muter-muter."], [pip, "Hahaha, keren! Lagi, dong!"]);
-  sc([rex, "Nggak mau, ah!", { face: 'laugh' }], [pip, "Tapi seru, kan? Ayo, ngaku!"], [rex, "Hehe... iya, sih. Seru.", { face: 'wink' }]);
+  sc([rex, "Nggak mau lagi!", { face: 'laugh' }], [pip, "Tapi seru, kan? Ayo, ngaku!"], [rex, "Hehe... iya, sih. Seru.", { face: 'wink' }]);
   D.sfx('laughtrack'); sc([rex, "Sungainya masih jauh, nggak?"], [pip, "Sudah dekat, kok. Tinggal lewat bukit itu. Ayo!"]);
 
   SP.lesson({ word: 'JAMUR', syl: ['JA', 'MUR'], icon: 'jamur', say: 'jamur', fact: 'Jamur suka tumbuh di tempat yang lembap dan teduh.' });
@@ -210,7 +210,7 @@ export function build(stage, tl) {
   D.go(rex, -26, 10, 6.0); D.act(rex, 'walk', 6.0); stomp(7, 0.5); D.tl.walk(pip, -20, 10, D.t, 4.5, { kind: 'hop' }); D.act(pip, 'fly', 4.5);
   D.narrate("Sekarang mereka harus menyeberang sungai. Sungainya lebar, tapi jembatannya kecil sekali.", { gap: 0.2 });
   D.frame([rex, pip], { dist: 38, lookH: 6, h: 7 });
-  sc([rex, "Waduh. Jembatannya sempit banget!"], [pip, "Tenang, kuat, kok! Cuma... agak tua, sih."]);
+  sc([rex, "Waduh. Jembatannya sempit banget!"], [pip, "Tenang, jembatannya kuat! Tapi sudah tua."]);
   sc([rex, "Tua banget, nggak?"], [pip, "Hmm... lebih tua dari kakekku!"], [rex, "Aku takut, Pip."], [pip, "Nggak usah takut. Aku temani, ya!"]);
   D.go(rex, -14, 10, 2.6); D.act(rex, 'walk', 2.6); D.tl.walk(pip, -11, 19, D.t, 2.6, { kind: 'hop' }); D.wait(2.6);
   sc([rex, "Kaki kanan... kaki kiri... jangan patah, ya..."]);
